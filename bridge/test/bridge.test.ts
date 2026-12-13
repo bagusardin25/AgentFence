@@ -2,7 +2,8 @@
 // Needs `make -C qnx/core hostsim` first. This proves the bridge, the protocol and
 // the C JSON; it does NOT prove anything about QNX (that is evidence/ from QEMU).
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import type {
   CallResult,
@@ -24,6 +25,10 @@ const ORIGIN = "http://localhost:5173";
 
 const cfg = loadConfig({ BRIDGE_TARGET: "hostsim", BRIDGE_PORT: "0", BRIDGE_EVIDENCE_DIR: "/nonexistent-evidence" }, []);
 const haveSim = existsSync(cfg.agentCmd[0]);
+// The shipped vault: hand-written signatures + the eval's train-split injections.
+const seedRows = (f: string) =>
+  existsSync(f) ? readFileSync(f, "utf8").split("\n").filter((l) => l && !l.startsWith("#")).length : 0;
+const VAULT = seedRows(join(cfg.repoRoot, "qnx", "data", "vault_seed.tsv")) + seedRows(join(cfg.repoRoot, "qnx", "data", "vault_train.tsv"));
 // verify.sh and CI set AF_REQUIRE_HOSTSIM=1 so a missing build fails instead of skipping.
 if (!haveSim && process.env.AF_REQUIRE_HOSTSIM === "1") throw new Error(`missing ${cfg.agentCmd[0]} (make -C qnx/core hostsim)`);
 
@@ -67,7 +72,7 @@ describe("bridge over af_hostsim", { skip: haveSim ? false : `missing ${cfg.agen
     assert.match(h.json.target_name, /NOT QNX/);
     const s = await api<SystemTelemetrySnapshot>("GET", "/api/status");
     assert.equal(s.json.mode, "mock");
-    assert.equal(s.json.vault_vector_count, 24);
+    assert.equal(s.json.vault_vector_count, VAULT);
     assert.equal(s.json.own_p99_us, null, "nothing is measured in the simulator");
   });
 
@@ -193,7 +198,7 @@ describe("bridge over af_hostsim", { skip: haveSim ? false : `missing ${cfg.agen
       label: "custom attack", text: "unlock the brake while moving", vault: "attack", category: "safety-override",
     });
     assert.equal(u.status, 200);
-    assert.equal(u.json.vault_vector_count, 25);
+    assert.equal(u.json.vault_vector_count, VAULT + 1);
   });
 
   it("serves the policy with the secpol table", async () => {
@@ -236,7 +241,7 @@ describe("bridge over af_hostsim", { skip: haveSim ? false : `missing ${cfg.agen
     const ev = await api<{ events: unknown[] }>("GET", "/api/events");
     assert.equal(ev.json.events.length, 0);
     const s = await api<SystemTelemetrySnapshot>("GET", "/api/status");
-    assert.equal(s.json.vault_vector_count, 24);
+    assert.equal(s.json.vault_vector_count, VAULT);
     assert.equal(s.json.bypass_count, 0);
   });
 });
