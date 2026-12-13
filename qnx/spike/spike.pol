@@ -1,0 +1,17 @@
+# AgentFence spike policy (sketch — QNX SDP 8.0 security policy language).
+# Syntax follows https://qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/secpol_language.html
+# This file is NOT a complete system policy. During the spike, find out how mkqnximage
+# --policy=<path> combines it with the base image policy and write the answer in
+# evidence/spike.log before /dev/agentfence uses it.
+
+type spike_server_t;
+type spike_agent_t;
+type spike_operator_t;
+
+# The spike resource manager may attach its path.
+allow_attach spike_server_t /dev/af_spike;
+
+# The operator type may connect to the server's channel; the agent type has no rule,
+# so the kernel should refuse its connection (default: only channels of type default).
+allow spike_operator_t spike_server_t:channel connect;
+allow spike_operator_t self:ability { nonroot channel_connect:spike_server_t };
