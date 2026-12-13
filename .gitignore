@@ -14,8 +14,11 @@ dist/
 *.o
 qnx/spike/build/
 qnx/build/
+qnx/core/build/
+qnx/core/build-san/
 output/
 third_party/*/
+third_party/*.zip
 !third_party/README.md
 
 # QNX images / VM disks (never commit QNX binaries)
