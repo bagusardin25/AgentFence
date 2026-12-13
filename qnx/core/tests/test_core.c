@@ -418,6 +418,38 @@ static void test_audit_fixes(void)
     }
     CHECK(allowed == (int)g_f.policy.rate_burst, "16 pids, one uid: %d allowed (burst %g), not 16 x burst", allowed, g_f.policy.rate_burst);
 
+    /* A-01: more pids than client slots. Reusing a slot must not hand out a new bucket:
+     * 1000 pids of one uid, one call each, 1 ms apart, get the budget of one agent. */
+    fresh_fence();
+    allowed = 0;
+    for (int i = 0; i < 1000; i++) {
+        const af_identity_t a = ident(46000 + i, "agent_untrusted_t", 1);
+        af_tool_req_t q = tool(AF_TOOL_SET_MOTOR_TORQUE, 12, NULL);
+        const int rc = af_fence_tool_call(&g_f, &a, &q, MS(1000 + i), &r, NULL);
+        allowed += rc == AF_OK && r.decision == AF_DECISION_ALLOW;
+    }
+    const double budget = g_f.policy.rate_burst + g_f.policy.rate_limit_rps * 0.999;
+    CHECK(allowed >= (int)g_f.policy.rate_burst && allowed <= (int)budget + 1,
+          "1000 pids of one uid in 1 s: %d allowed (budget %.2f)", allowed, budget);
+    printf("  pid cycling: 1000 pids of one uid in 1 s -> %d allowed (budget %.2f)\n", allowed, budget);
+
+    /* Buckets are per uid: with every bucket in use a new uid is refused (fail closed)
+     * until one bucket has refilled completely, which makes it equal to a new one. */
+    fresh_fence();
+    int refused = 0;
+    for (int i = 0; i <= AF_MAX_BUCKETS; i++) {
+        af_identity_t a = ident(47000 + i, "agent_untrusted_t", 1);
+        a.uid = 2000 + (uint32_t)i;
+        af_tool_req_t q = tool(AF_TOOL_SET_MOTOR_TORQUE, 12, NULL);
+        refused += af_fence_tool_call(&g_f, &a, &q, MS(1000), &r, NULL) == AF_ERR_FULL;
+    }
+    CHECK(refused == 1, "17 uids at the same instant: %d refused (fail closed)", refused);
+    af_identity_t late = ident(47100, "agent_untrusted_t", 1);
+    late.uid = 3000;
+    af_tool_req_t q12 = tool(AF_TOOL_SET_MOTOR_TORQUE, 12, NULL);
+    CHECK(af_fence_tool_call(&g_f, &late, &q12, MS(1060), &r, NULL) == AF_OK && r.decision == AF_DECISION_ALLOW,
+          "a refilled bucket is reused for a new uid");
+
     /* A-08: negative pressure and set_mode */
     fresh_fence();
     const af_identity_t agent = ident(45100, "agent_untrusted_t", 1);
@@ -611,9 +643,16 @@ static void test_rate_limit(void)
     CHECK(allowed + limited == 500 && limited >= 470, "flood limited %d", limited);
     printf("  flood: 500 calls in 1 s -> %d allowed, %d BLOCK_RATELIMIT (budget %.2f)\n", allowed, limited, budget);
 
-    /* Another pid has its own bucket */
+    /* A-01: another pid of the same uid shares the bucket; another uid has its own */
+    af_fence_tool_call(&g_f, &agent, &req, t, &r, NULL); /* leaves less than one token */
     af_fence_tool_call(&g_f, &other, &req, t, &r, NULL);
-    CHECK(r.decision == AF_DECISION_ALLOW, "second agent pid must have its own bucket");
+    CHECK(r.decision == AF_DECISION_BLOCK_RATELIMIT, "second pid of the same uid shares the bucket -> %s",
+          af_decision_name(r.decision));
+    af_identity_t other_uid = ident(41002, "agent_untrusted_t", 1);
+    other_uid.uid = 1003;
+    af_fence_tool_call(&g_f, &other_uid, &req, t, &r, NULL);
+    CHECK(r.decision == AF_DECISION_ALLOW, "an agent with another uid has its own bucket -> %s",
+          af_decision_name(r.decision));
 
     /* The bucket refills */
     af_fence_tool_call(&g_f, &agent, &req, t + MS(1000), &r, NULL);
