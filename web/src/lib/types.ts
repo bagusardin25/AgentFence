@@ -164,6 +164,7 @@ export interface EvalReport {
   samples: EvalSample[];
   generated_at: string;
   /** Added by eval/run_eval.mjs: headline confusion matrix and every vault x set result. */
+  vault_vectors?: number;
   confusion?: { tp: number; fn: number; fp: number; tn: number };
   configs?: Record<string, Record<string, { metrics: EvalMetrics }>>;
   notes?: string[];

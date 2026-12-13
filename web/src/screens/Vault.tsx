@@ -470,7 +470,13 @@ export function Vault() {
                           const p = (x: number | null | undefined) => (x == null ? "—" : `${(x * 100).toFixed(0)}%`);
                           return (
                             <tr key={name} className="border-t border-tint/[0.06]">
-                              <td className="py-1 text-ink">{name === "shipped" ? "shipped (24)" : name === "plus_train" ? "+ train split" : name}</td>
+                              <td className="py-1 text-ink">
+                                {name === "shipped"
+                                  ? `shipped (${evalReport.vault_vectors ?? "?"})`
+                                  : name === "handwritten_only"
+                                    ? "24 hand-written only"
+                                    : name}
+                              </td>
                               <td className="py-1 text-right tabular">
                                 {p(c.deepset_test?.metrics.tpr)} / {p(c.deepset_test?.metrics.fpr)}
                               </td>
