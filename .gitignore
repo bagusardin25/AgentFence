@@ -1,0 +1,36 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# node / web
+node_modules/
+dist/
+.vite/
+*.log
+!evidence/*.log
+
+# QNX build outputs
+*.o
+qnx/spike/build/
+qnx/build/
+output/
+third_party/*/
+!third_party/README.md
+
+# QNX images / VM disks (never commit QNX binaries)
+*.ifs
+*.img
+*.qcow2
+*.vmdk
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/settings.local.json
+
+docs
