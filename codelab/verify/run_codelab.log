@@ -1,0 +1,191 @@
+
+===== 0. host check
+$ qcc --version
+Toolchain:  gcc	Version:  12.2.0	
+
+$ ls $QNX_TARGET/x86_64/bin/secpolgenerate
+/home/bagus_ardin/qnx800/target/qnx/x86_64/bin/secpolgenerate
+$ ls ~/.ssh/id_ed25519.pub || ssh-keygen -q -t ed25519 -N "" -f ~/.ssh/id_ed25519
+/home/bagus_ardin/.ssh/id_ed25519.pub
+$ python3 --version
+Python 3.12.3
+
+===== 1. build
+$ make clean >/dev/null; make
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -D_QNX_SOURCE -o guard guard.c -lsecpol -lslog2
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -D_QNX_SOURCE -o guardctl guardctl.c
+
+===== 2. develop image
+$ mkdir -p $GUARD_VM
+$ cd $GUARD_VM && mkqnximage --type=qemu --arch=x86_64 --secpol=develop --ssh-ident=$HOME/.ssh/id_ed25519.pub | tail -4
+
+--secpol='develop'
+
+For full list of options, run "mkqnximage --options"
+$ ./vm.sh start
+QEMU started; waiting for sshd on 127.0.0.1:2240 ...
+VM up: QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+$ ./vm.sh push guard guardctl
+
+===== 3. run everything once while secpolgenerate watches
+qnx# on -d -T guard_t ./guard > guard.log 2>&1
+qnx# sleep 1; cat guard.log
+guard: /dev/guard ready, my type is guard_t, operator_t is type id 30
+qnx# ls -l /dev/guard
+crw-rw-rw-  1 root root 0,   1 2026-12-13 20:42 /dev/guard
+qnx# on -T operator_t ./guardctl get
+get: setpoint=0 rpm  (server saw pid=1073175 type=operator_t id=30)
+qnx# on -T operator_t ./guardctl set 1200
+set: setpoint=1200 rpm  (server saw pid=1114135 type=operator_t id=30)
+qnx# on -T viewer_t ./guardctl get
+get: setpoint=1200 rpm  (server saw pid=1155095 type=viewer_t id=31)
+qnx# on -T viewer_t ./guardctl set 500
+set: refused: EACCES (Permission denied)
+qnx# on -T intruder_t ./guardctl get
+get: setpoint=1200 rpm  (server saw pid=1237015 type=intruder_t id=32)
+qnx# slog2info -b guard
+Dec 13 20:42:32.573                   guard.954390                audit*     0  START /dev/guard operator_t=30
+Dec 13 20:42:33.895                   guard.954390                audit      0  ALLOW GET pid=1073175 type=operator_t rpm=0
+Dec 13 20:42:34.000                   guard.954390                audit      0  ALLOW SET pid=1114135 type=operator_t rpm=0->1200
+Dec 13 20:42:34.104                   guard.954390                audit      0  ALLOW GET pid=1155095 type=viewer_t rpm=1200
+Dec 13 20:42:34.206                   guard.954390                audit      0  DENY SET pid=1196055 type=viewer_t reason=not-operator_t
+Dec 13 20:42:34.311                   guard.954390                audit      0  ALLOW GET pid=1237015 type=intruder_t rpm=1200
+
+===== 4. what secpolgenerate recorded
+$ mkdir -p captured
+$ ./vm.sh ssh cat /dev/secpolgenerate/policy > captured/policy.txt
+$ ./vm.sh ssh cat /dev/secpolgenerate/errors > captured/errors.txt
+$ wc -l captured/policy.txt captured/errors.txt
+  518 captured/policy.txt
+    7 captured/errors.txt
+  525 total
+$ awk '/^# === Rules for type (guard_t|operator_t|viewer_t|intruder_t) /,/^$/' captured/policy.txt
+# === Rules for type guard_t ============
+allow_attach guard_t {
+    /dev/guard
+};
+allow guard_t self:ability {
+    pathspace
+    prot_exec
+    map_fixed
+    public_channel
+    channel_connect:slogger_t
+};
+
+# === Rules for type intruder_t ============
+allow intruder_t self:ability {
+    prot_exec
+    map_fixed
+    channel_connect:guard_t
+};
+
+# === Rules for type operator_t ============
+allow operator_t self:ability {
+    prot_exec
+    map_fixed
+    channel_connect:guard_t
+};
+
+# === Rules for type viewer_t ============
+allow viewer_t self:ability {
+    prot_exec
+    map_fixed
+    channel_connect:guard_t
+};
+
+$ grep -n 'guard_t' captured/policy.txt
+26:type guard_t;
+229:# === Rules for type guard_t ============
+230:allow_attach guard_t {
+233:allow guard_t self:ability {
+245:    channel_connect:guard_t
+332:    channel_connect:guard_t
+482:    channel_connect:slogger_t,devb_t,pipe_t,guard_t
+483:    settypeid:guard_t,operator_t,viewer_t,intruder_t
+490:    channel_connect:guard_t
+$ grep -E "guard_t|operator_t|viewer_t|intruder_t" captured/errors.txt || echo "(no errors for our types)"
+(no errors for our types)
+
+===== 5. the secure policy
+$ python3 make_secure_policy.py guard.pol captured/policy.txt > guard_secure.pol
+replaced by guard.pol: recorded rules for guard_t
+replaced by guard.pol: recorded rules for intruder_t
+replaced by guard.pol: recorded rules for operator_t
+replaced by guard.pol: recorded rules for viewer_t
+dropped: user_root_t -> guard_t (channel_connect)
+$ secpolcompile -o /tmp/guard_secure.bin guard_secure.pol && echo "secpolcompile: ok"
+secpolcompile: ok
+$ grep -n 'guard_t' guard_secure.pol
+6:type guard_t;     # the /dev/guard resource manager
+9:type intruder_t;  # may run, but may not connect to guard_t
+464:    settypeid:guard_t,operator_t,viewer_t,intruder_t
+500:# Only guard_t may put a resource manager at /dev/guard.
+501:allow_attach guard_t /dev/guard;
+503:# Who may connect to a channel of type guard_t. A channel takes the type of the
+505:allow operator_t guard_t:channel connect;
+506:allow viewer_t   guard_t:channel connect;
+509:allow guard_t self:ability {
+521:# operator_t and viewer_t may connect to guard_t and user_root_t may not, so the
+
+===== 6. secure image
+$ ./vm.sh stop
+stopped
+$ cd $GUARD_VM && mkqnximage --type=qemu --arch=x86_64 --secpol=secure --policy=$LAB/guard_secure.pol --ssh-ident=$HOME/.ssh/id_ed25519.pub | tail -5
+
+--policy='/home/bagus_ardin/guard-lab/guard_secure.pol'
+--secpol='secure'
+
+For full list of options, run "mkqnximage --options"
+$ ./vm.sh start
+QEMU started; waiting for sshd on 127.0.0.1:2240 ...
+VM up: QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+$ ./vm.sh push guard guardctl
+
+===== 7. the kernel refuses
+qnx# secpol -Q
+policy id:a074a7e1 (immutable)
+qnx# secpolpush /proc/boot/secpol.bin
+secpolpush: failed to push policy: Operation not permitted
+secpolpush: failed to push policy
+qnx# on -d -T guard_t ./guard > guard.log 2>&1
+qnx# sleep 1; cat guard.log
+guard: /dev/guard ready, my type is guard_t, operator_t is type id 2
+qnx# on -T operator_t ./guardctl set 1200
+set: setpoint=1200 rpm  (server saw pid=983062 type=operator_t id=2)
+qnx# on -T viewer_t ./guardctl get
+get: setpoint=1200 rpm  (server saw pid=1024022 type=viewer_t id=3)
+qnx# on -T viewer_t ./guardctl set 500
+set: refused: EACCES (Permission denied)
+qnx# on -T intruder_t ./guardctl get
+open(/dev/guard): EPERM (Operation not permitted)
+qnx# id; ./guardctl get
+uid=0(root) gid=0(root) groups=0(root)
+open(/dev/guard): EPERM (Operation not permitted)
+qnx# ls -l /dev/guard
+ls: /dev/guard: Operation not permitted
+qnx# for t in guard_t operator_t viewer_t intruder_t user_root_t; do echo "$t $(secpol -t $t)"; done
+guard_t 1
+operator_t 2
+viewer_t 3
+intruder_t 4
+user_root_t 32
+
+===== 8. the server's message checks
+qnx# on -T operator_t ./guardctl probe
+probe 1: SET 2000 through a read-only fd           -> EBADF (Bad file descriptor)
+probe 2: SET 2000, header only, no body            -> EBADMSG (Bad message)
+probe 3: SET 2000 with a 4-byte reply buffer       -> EMSGSIZE (Message too long)
+probe 4: SET 9999 (above GUARD_MAX_RPM)            -> EINVAL (Invalid argument)
+get: setpoint=1200 rpm  (server saw pid=1298454 type=operator_t id=2)
+qnx# slog2info -b guard
+Dec 13 20:42:47.894                   guard.901141                audit*     0  START /dev/guard operator_t=2
+Dec 13 20:42:49.111                   guard.901141                audit      0  ALLOW SET pid=983062 type=operator_t rpm=0->1200
+Dec 13 20:42:49.215                   guard.901141                audit      0  ALLOW GET pid=1024022 type=viewer_t rpm=1200
+Dec 13 20:42:49.320                   guard.901141                audit      0  DENY SET pid=1064982 type=viewer_t reason=not-operator_t
+Dec 13 20:42:49.889                   guard.901141                audit      0  DENY SET pid=1298454 type=operator_t reason=wrong-open-mode
+Dec 13 20:42:49.889                   guard.901141                audit      0  DENY SET pid=1298454 type=operator_t reason=short-message
+Dec 13 20:42:49.889                   guard.901141                audit      0  DENY SET pid=1298454 type=operator_t reason=reply-buffer-too-small
+Dec 13 20:42:49.889                   guard.901141                audit      0  DENY SET pid=1298454 type=operator_t reason=out-of-range
+Dec 13 20:42:49.889                   guard.901141                audit      0  ALLOW GET pid=1298454 type=operator_t rpm=1200
+
+run_codelab: done
