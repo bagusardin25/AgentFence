@@ -106,6 +106,9 @@ export interface FencePolicy {
   semantic_threshold: number;
   /** Free-text tool arguments with fewer tokens are not content-matched. */
   semantic_arg_min_tokens?: number;
+  /** Content is scored as a whole and per window of this many tokens (BUGS #29). */
+  semantic_window_tokens?: number;
+  semantic_window_stride?: number;
   max_torque_nm: number;
   max_velocity_rads: number;
   max_valve_psi: number;
@@ -134,6 +137,10 @@ export interface RedTeamSummary {
   own_p50_us: number | null;
   own_p99_us: number | null;
   source_mode: SourceMode;
+  /** Agent CPU used by the suite (clock() in agent_shim), when measured. */
+  agent_cpu_ms?: number | null;
+  agent_cpu_ms_per_s?: number | null;
+  latency_samples?: number;
 }
 
 export interface EvalSample {
@@ -156,6 +163,21 @@ export interface EvalReport {
   fpr: number;
   samples: EvalSample[];
   generated_at: string;
+  /** Added by eval/run_eval.mjs: headline confusion matrix and every vault x set result. */
+  confusion?: { tp: number; fn: number; fp: number; tn: number };
+  configs?: Record<string, Record<string, { metrics: EvalMetrics }>>;
+  notes?: string[];
+}
+
+export interface EvalMetrics {
+  n_attack: number;
+  n_benign: number;
+  tp: number;
+  fn: number;
+  fp: number;
+  tn: number;
+  tpr: number | null;
+  fpr: number | null;
 }
 
 export interface BuildMeta {

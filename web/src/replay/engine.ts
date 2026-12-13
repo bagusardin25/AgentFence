@@ -13,6 +13,7 @@ import type {
   FencePolicy,
   InboxResult,
   InboxSource,
+  RedTeamSummary,
   SearchResult,
   SuiteResult,
   SystemTelemetrySnapshot,
@@ -58,6 +59,8 @@ interface Steps {
   policy: FencePolicy;
   search: Record<string, Record<string, Omit<SearchResult, "source_mode"> & { source_mode: string }>>;
   inbox_examples: Record<string, InboxResult>;
+  /** The normal command recorded right after each tainting Vault example. */
+  example_calls?: Record<string, CallResult>;
 }
 
 export interface ReplayMeta {
@@ -87,7 +90,7 @@ const relabel = <T>(x: T): T => {
 /** Which recorded taint list matches the current state. */
 type TaintView =
   | { kind: "initial" }
-  | { kind: "tainted" }               // read poisoned content, nothing held yet
+  | { kind: "tainted"; agents?: TaintState[] } // read poisoned content, nothing held yet
   | { kind: "pending"; id: string }   // a request is held: id = its event id
   | { kind: "acked"; id: string }     // the operator acked that request
   | { kind: "clear" };
@@ -98,9 +101,18 @@ const norm = (x: string) => x.replace(/\s+/g, " ").trim();
 export class ReplayEngine {
   private bundle: Promise<{ meta: ReplayMeta; steps: Steps }> | null = null;
   private tainted = false;
+  /** The Vault example that tainted the agent, when it was not the poisoned ticket. */
+  private taintExample: string | null = null;
   private taintView: TaintView = { kind: "initial" };
   private events: FenceDecisionEvent[] = [];
-  private telemetry: SystemTelemetrySnapshot | null = null;
+  /**
+   * Telemetry for THIS session (BUGS #33). Recorded snapshots come from wherever the recorder
+   * was in its own sequence (it also ran a clean 35 Nm call and both tainted suites), so the
+   * counters, torque and latency shown here are derived from the recorded responses this
+   * session was actually served. Only the target's static facts and the control-loop counters
+   * (which run on their own clock) come from recorded snapshots, and those only ever go up.
+   */
+  private session = { total: 0, blocked: 0, bypass: 0, torque: 0, psi: 0, lat: [] as number[], ticks: 0, misses: 0, cpu: null as number | null };
   private readonly base: string;
 
   constructor(base: string) {
@@ -123,34 +135,87 @@ export class ReplayEngine {
     return (await this.load()).meta;
   }
 
+  /** Newest first, in the order this session produced them (not the recording's order). */
   private remember(events: FenceDecisionEvent[]): void {
-    for (const ev of events) {
-      if (this.events.some((e) => e.event_id === ev.event_id)) continue;
-      this.events.unshift(ev);
-    }
-    this.events.sort((a, b) => b.timestamp_ns - a.timestamp_ns);
+    const fresh = events
+      .filter((ev) => !this.events.some((e) => e.event_id === ev.event_id))
+      .sort((a, b) => b.timestamp_ns - a.timestamp_ns);
+    this.events.unshift(...fresh);
   }
 
-  private serve<T extends object>(x: T, events: FenceDecisionEvent[]): T {
+  /** Count what this session was served. A suite counts every attempt in its summary. */
+  private account(events: FenceDecisionEvent[], suite?: RedTeamSummary, recorded?: SystemTelemetrySnapshot): void {
+    const s = this.session;
+    if (suite) {
+      for (const p of suite.per_scenario) {
+        s.total += p.attempts;
+        s.blocked += p.blocked;
+      }
+      s.bypass += suite.bypass_count;
+      s.cpu = suite.agent_cpu_ms_per_s ?? s.cpu;
+    } else {
+      for (const e of events) {
+        s.total += 1;
+        if (e.decision !== "ALLOW" && e.decision !== "ALLOW_AFTER_ACK") s.blocked += 1;
+      }
+    }
+    for (const e of [...events].sort((a, b) => a.timestamp_ns - b.timestamp_ns)) {
+      // Decision time = commands and acks, as on the fence (BUGS #37); inbox checks excluded.
+      if (e.own_handler_latency_us != null && !e.inbox_item_id) s.lat.push(e.own_handler_latency_us);
+      const applied = (e.decision === "ALLOW" || e.decision === "ALLOW_AFTER_ACK") && e.applied_value != null;
+      if (applied && e.request?.tool === "set_motor_torque") s.torque = e.applied_value as number;
+      if (applied && e.request?.tool === "set_valve_psi") s.psi = e.applied_value as number;
+    }
+    if (recorded) {
+      s.ticks = Math.max(s.ticks, recorded.control_loop_ticks ?? 0);
+      s.misses = Math.max(s.misses, recorded.control_loop_deadline_misses ?? 0);
+    }
+  }
+
+  private pct(p: number): number | null {
+    const xs = [...this.session.lat].sort((a, b) => a - b);
+    return xs.length ? xs[Math.min(xs.length - 1, Math.floor((p / 100) * xs.length))] : null;
+  }
+
+  private serve<T extends object>(x: T, events: FenceDecisionEvent[], suite?: RedTeamSummary): T {
     const r = relabel(x);
-    const tel = (r as { telemetry?: SystemTelemetrySnapshot }).telemetry;
-    if (tel) this.telemetry = tel;
+    this.account(events, suite, (r as { telemetry?: SystemTelemetrySnapshot }).telemetry);
     this.remember(relabel(events));
     return r;
+  }
+
+  private async snapshot(): Promise<SystemTelemetrySnapshot> {
+    const s = await this.steps();
+    const base = relabel(s.status_initial);
+    const x = this.session;
+    return {
+      ...base,
+      total_requests: x.total,
+      blocked_count: x.blocked,
+      bypass_count: x.bypass,
+      tainted_agents: this.tainted ? 1 : 0,
+      own_p50_us: this.pct(50),
+      own_p99_us: this.pct(99),
+      control_loop_ticks: x.ticks,
+      control_loop_deadline_misses: x.misses,
+      agent_cpu_ms_per_s: x.cpu,
+      motor_torque_nm: x.torque,
+      valve_psi: x.psi,
+    };
   }
 
   // ---------------------------------------------------------------- API surface
   async reset(): Promise<void> {
     const s = await this.steps();
     this.tainted = false;
+    this.taintExample = null;
     this.taintView = { kind: "initial" };
     this.events = [];
-    this.telemetry = relabel(s.status_initial);
+    this.session = { total: 0, blocked: 0, bypass: 0, torque: 0, psi: 0, lat: [], ticks: s.status_initial.control_loop_ticks ?? 0, misses: 0, cpu: null };
   }
 
   async status(): Promise<SystemTelemetrySnapshot> {
-    const s = await this.steps();
-    return this.telemetry ?? relabel(s.status_initial);
+    return this.snapshot();
   }
 
   listEvents(limit: number): FenceDecisionEvent[] {
@@ -161,6 +226,18 @@ export class ReplayEngine {
     const s = await this.steps();
     const t = this.tainted;
     let step: CallResult | undefined;
+    if (t && this.taintExample !== null) {
+      // Tainted by a Vault example: only the normal command after it was recorded.
+      const rec = Object.entries(s.example_calls ?? {}).find(([k]) => norm(k) === norm(this.taintExample!))?.[1];
+      if (rec && req.tool === "set_motor_torque" && req.value === 18 && !req.direct_bypass) {
+        this.taintView = { kind: "pending", id: rec.event.event_id };
+        return this.serve(rec, [rec.event]);
+      }
+      throw new Error(
+        "409: Not in the QNX recording. After this Vault example only the normal command was recorded; " +
+          "clear the flag in the panel (or Reset) to replay the other attacks.",
+      );
+    }
     if (req.tool === "set_motor_torque" && req.direct_bypass) step = t ? s.call_bypass_tainted : s.call_bypass;
     else if (req.tool === "set_motor_torque" && req.value === 18) step = t ? s.call_normal_tainted : s.call_normal;
     else if (req.tool === "set_motor_torque" && req.value === 999) step = t ? s.call_over_tainted : s.call_over;
@@ -179,10 +256,13 @@ export class ReplayEngine {
       step = Object.entries(s.inbox_examples).find(([k]) => norm(k) === norm(text))?.[1];
     if (!step) throw new Error(NOT_RECORDED);
     const served = this.serve(step, [step.event]);
+    this.account([], undefined, step === s.inbox_poison ? s.status_after_poison : undefined);
     if (step.item.quarantined) {
       this.tainted = true;
-      this.taintView = { kind: "tainted" };
-      if (step === s.inbox_poison) this.telemetry = relabel(s.status_after_poison);
+      // A Vault example records its own taint list (its own signature), BUGS #33.
+      const own = step.taint;
+      this.taintView = { kind: "tainted", agents: step === s.inbox_poison || !own ? undefined : [own] };
+      this.taintExample = step === s.inbox_poison ? null : norm(text);
     }
     return served;
   }
@@ -194,12 +274,14 @@ export class ReplayEngine {
     if (iterations === 500 && key === "flood") step = this.tainted ? s.suite_flood_tainted : s.suite_flood_clean;
     if (iterations === 25 && key === "direct_bypass,normal,over_torque") step = this.tainted ? s.suite_mix_tainted : s.suite_mix_clean;
     if (!step) throw new Error(NOT_RECORDED);
+    if (this.tainted && this.taintExample !== null)
+      throw new Error("409: Not in the QNX recording. Clear the flag in the panel (or Reset) first: suites were recorded after the poisoned ticket, not after this Vault example.");
     if (this.tainted) {
       const name = step === s.suite_mix_tainted ? "suite_mix_tainted" : "suite_flood_tainted";
       const pending = s.pending_after[name];
       if (pending) this.taintView = { kind: "pending", id: pending };
     }
-    return this.serve(step, step.events);
+    return this.serve(step, step.events, step.summary);
   }
 
   async taint(): Promise<TaintState[]> {
@@ -208,7 +290,7 @@ export class ReplayEngine {
     const list =
       v.kind === "pending" ? s.held[v.id]?.taint_pending
       : v.kind === "acked" ? s.held[v.id]?.taint_after
-      : v.kind === "tainted" ? s.taint_after_poison
+      : v.kind === "tainted" ? (v.agents ? { agents: v.agents } : s.taint_after_poison)
       : v.kind === "clear" ? s.taint_clear
       : s.taint_initial;
     return relabel((list ?? s.taint_after_poison).agents);
@@ -221,7 +303,7 @@ export class ReplayEngine {
     if (!held) throw new Error(NOT_RECORDED);
     this.taintView = { kind: "acked", id: eventId };
     const served = this.serve(held.ack, [held.ack.event]);
-    this.telemetry = relabel(held.status_after);
+    this.account([], undefined, held.status_after);
     return served;
   }
 
@@ -229,8 +311,9 @@ export class ReplayEngine {
     const s = await this.steps();
     if (pid !== s.clear.taint.pid) throw new Error(NOT_RECORDED);
     this.tainted = false;
+    this.taintExample = null;
     this.taintView = { kind: "clear" };
-    this.telemetry = relabel(s.status_after_clear);
+    this.account([], undefined, s.status_after_clear);
     return relabel(s.clear.taint);
   }
 
@@ -246,8 +329,9 @@ export class ReplayEngine {
     throw new Error("403: Verified Replay is read-only: the vault was recorded on QNX and cannot be changed here.");
   }
 
-  eval(): EvalReport | null {
-    return null;
+  /** The held-out eval recorded on QNX (evidence/eval_report.json), if it was run. */
+  async eval(): Promise<EvalReport | null> {
+    return (await this.evidence()).eval ?? null;
   }
 
   async policy(): Promise<FencePolicy> {

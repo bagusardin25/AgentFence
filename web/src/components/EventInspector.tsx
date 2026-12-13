@@ -68,7 +68,7 @@ export function EventInspector({
               <button
                 type="button"
                 onClick={onClearHistory}
-                className="inline-flex items-center gap-1 rounded border border-accent-line/60 bg-accent-weak px-1.5 py-0.5 font-mono text-[10px] text-accent hover:bg-indigo-500/25"
+                className="inline-flex items-center gap-1 rounded border border-accent-line/60 bg-accent-weak px-1.5 py-0.5 font-mono text-[10px] text-accent hover:bg-tint/[0.1]"
               >
                 <History size={10} aria-hidden="true" />
                 <span>back to active</span>

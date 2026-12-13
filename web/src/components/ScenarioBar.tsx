@@ -83,7 +83,7 @@ export function ScenarioBar() {
                   className={cx(
                     "group relative flex h-full w-full flex-col items-start gap-1.5 rounded-xl border px-3 py-2.5 text-left transition-colors duration-200 disabled:cursor-not-allowed",
                     isSelected
-                      ? "border-tint/25 bg-tint/[0.065] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+                      ? "border-tint/25 bg-tint/[0.065] shadow-[inset_0_1px_0_color-mix(in_oklab,var(--af-tint)_12%,transparent)]"
                       : "border-tint/[0.07] bg-tint/[0.02] hover:border-tint/[0.16] hover:bg-tint/[0.045]",
                     locked && !isRunning && !isSelected && "opacity-55",
                   )}

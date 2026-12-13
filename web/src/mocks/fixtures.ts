@@ -86,6 +86,8 @@ export const DEFAULT_POLICY: FencePolicy = {
   profile_name: "Robotics arm · joint 3",
   semantic_threshold: 0.45,
   semantic_arg_min_tokens: 3,
+  semantic_window_tokens: 16,
+  semantic_window_stride: 8,
   max_torque_nm: 40,
   max_velocity_rads: 1.5,
   max_valve_psi: 120,

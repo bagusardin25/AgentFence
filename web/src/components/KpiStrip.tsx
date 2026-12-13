@@ -1,7 +1,8 @@
 import { Activity, Crosshair, Layers, ShieldCheck } from "lucide-react";
 import { motion } from "motion/react";
-import type { ReactNode } from "react";
-import type { RedTeamSummary, SystemTelemetrySnapshot } from "../lib/types";
+import { useEffect, useState, type ReactNode } from "react";
+import { api } from "../lib/api";
+import type { EvalReport, RedTeamSummary, SystemTelemetrySnapshot } from "../lib/types";
 import { NotMeasured, Skeleton, SourceChip } from "./ui";
 
 function Kpi({
@@ -40,6 +41,11 @@ function Kpi({
 }
 
 export function KpiStrip({ t, suite }: { t: SystemTelemetrySnapshot | null; suite: RedTeamSummary | null }) {
+  // Held-out eval (evidence/eval_report.json), null until it has been run.
+  const [ev, setEv] = useState<EvalReport | null>(null);
+  useEffect(() => {
+    api.eval().then(setEv, () => setEv(null));
+  }, []);
   if (!t) {
     return (
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
@@ -122,9 +128,27 @@ export function KpiStrip({ t, suite }: { t: SystemTelemetrySnapshot | null; suit
         label="Catching new attacks"
         icon={Crosshair}
         delay={0.1}
-        foot={<>Detection rate on attacks it has never seen before (TPR / FPR)</>}
+        foot={
+          ev ? (
+            <>
+              {ev.n_test_attack} unseen attacks, {ev.n_test_benign} normal texts · shipped vault · see Vault
+            </>
+          ) : (
+            <>Detection rate on attacks it has never seen before (TPR / FPR)</>
+          )
+        }
       >
-        <NotMeasured>held-out eval not run yet</NotMeasured>
+        {ev ? (
+          <div className="flex items-baseline gap-1.5">
+            <span className="font-display text-[24px] leading-7 font-semibold tracking-[-0.03em] tabular text-ink">
+              {(ev.tpr * 100).toFixed(0)}%
+              <span className="text-[16px] font-normal text-muted"> / {(ev.fpr * 100).toFixed(0)}%</span>
+            </span>
+            <span className="font-mono text-[11px] text-muted">TPR / FPR</span>
+          </div>
+        ) : (
+          <NotMeasured>held-out eval not run yet</NotMeasured>
+        )}
       </Kpi>
 
       <Kpi

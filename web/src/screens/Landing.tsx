@@ -40,14 +40,12 @@ import {
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { BackToTop } from "../components/BackToTop";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { EASE, Logo, Reveal, Spotlight, SPRING_SNAPPY } from "../components/motion";
 import { buttonClass, Chip, cx, DecisionChip } from "../components/ui";
 import { api } from "../lib/api";
 import { SmoothScrollProvider, useSmoothScroll } from "../lib/smoothScroll";
 import { useSourceMode, type ShownMode } from "../lib/useSourceMode";
 import type { Decision, EvidenceBundle } from "../lib/types";
-
-const EASE = [0.22, 1, 0.36, 1] as const;
-const SPRING_SNAPPY = { type: "spring" as const, stiffness: 420, damping: 34, mass: 0.65 };
 
 /* ---------------------------------------------------------------- hooks & small building blocks */
 
@@ -60,37 +58,6 @@ function useMedia(query: string): boolean {
     return () => mq.removeEventListener("change", on);
   }, [query]);
   return match;
-}
-
-function Reveal({
-  children,
-  delay = 0,
-  y = 20,
-  x = 0,
-  scale = 1,
-  blur = true,
-  className,
-}: {
-  children: ReactNode;
-  delay?: number;
-  y?: number;
-  x?: number;
-  scale?: number;
-  blur?: boolean;
-  className?: string;
-}) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.div
-      initial={reduce ? { opacity: 0 } : { opacity: 0, y, x, scale, filter: blur ? "blur(6px)" : "blur(0px)" }}
-      whileInView={reduce ? { opacity: 1 } : { opacity: 1, y: 0, x: 0, scale: 1, filter: "blur(0px)" }}
-      viewport={{ once: true, amount: 0.18 }}
-      transition={{ duration: 0.65, delay, ease: EASE }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
 }
 
 /** Restrained magnetic pull for primary/secondary CTAs — zero React re-renders on hover. */
@@ -144,30 +111,6 @@ function MagneticLink({
   );
 }
 
-function Logo() {
-  return (
-    <span className="group/logo relative grid size-8 shrink-0 place-items-center rounded-lg border border-tint/[0.12] bg-[#0E1118] transition-[border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:border-tint/25 group-hover:scale-[1.03]">
-      <svg viewBox="0 0 32 32" className="size-6" aria-hidden="true">
-        <path
-          d="M5 9.5h11M5 16h7M5 22.5h11"
-          stroke="#F4F5F7"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[1px]"
-        />
-        <path d="M19.5 6v20" stroke="#F4F5F7" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" strokeDasharray="2.5 3" />
-        <circle
-          cx="25.5"
-          cy="16"
-          r="2.75"
-          fill="#F4F5F7"
-          className="origin-[25.5px_16px] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110"
-        />
-      </svg>
-    </span>
-  );
-}
-
 /** "+" registration mark where a section line meets a rail. */
 function Plus({ className }: { className?: string }) {
   const reduce = useReducedMotion();
@@ -215,32 +158,6 @@ function SectionHead({ id, eyebrow, title, lead }: { id: string; eyebrow: string
           <p className="mt-4 text-[16px] leading-7 text-ink-soft">{lead}</p>
         </Reveal>
       ) : null}
-    </div>
-  );
-}
-
-/** Cell whose surface and 1px hairline border illuminate smoothly under the cursor. */
-function Spotlight({ children, className }: { children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const onMove = (e: MouseEvent<HTMLDivElement>) => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-    el.style.setProperty("--my", `${e.clientY - r.top}px`);
-  };
-  return (
-    <div ref={ref} onMouseMove={onMove} className={cx("group relative overflow-hidden transition-colors duration-300", className)}>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        style={{ background: "radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--af-tint) 7.5%, transparent), transparent 65%)" }}
-      />
-      <div
-        aria-hidden="true"
-        className="af-spotlight-border pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-      />
-      <div className="relative h-full">{children}</div>
     </div>
   );
 }

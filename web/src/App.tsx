@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { useEffect } from "react";
+import { EASE } from "./components/motion";
 import { Shell } from "./components/Shell";
 import { useHashRoute, type Route } from "./lib/useHashRoute";
 import { Console } from "./screens/Console";
@@ -36,8 +37,8 @@ export default function App() {
                 key={route}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                exit={{ opacity: 0, y: -6, transition: { duration: 0.18, ease: EASE } }}
+                transition={{ duration: 0.4, ease: EASE }}
               >
                 {route === "console" ? <Console /> : null}
                 {route === "vault" ? <Vault /> : null}

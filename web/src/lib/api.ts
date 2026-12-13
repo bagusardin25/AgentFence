@@ -66,13 +66,25 @@ async function http<T>(method: string, path: string, body?: unknown): Promise<T>
   try {
     res = await fetch(BRIDGE + path, {
       method,
-      headers: body ? { "Content-Type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+      // The bridge refuses any POST that is not JSON, even an empty one (A-03).
+      headers: method === "POST" ? { "Content-Type": "application/json" } : undefined,
+      body: method === "POST" ? JSON.stringify(body ?? {}) : undefined,
     });
   } catch {
     throw new ApiError(503, `Bridge unreachable at ${BRIDGE}`);
   }
-  if (!res.ok) throw new ApiError(res.status, (await res.text()) || res.statusText);
+  if (!res.ok) {
+    // The bridge answers {"error": "...", "status": n}; show the message, not the JSON.
+    const text = await res.text();
+    let msg = text || res.statusText;
+    try {
+      const j = JSON.parse(text) as { error?: unknown };
+      if (typeof j.error === "string") msg = j.error;
+    } catch {
+      /* not JSON: keep the text */
+    }
+    throw new ApiError(res.status, msg);
+  }
   return (await res.json()) as T;
 }
 

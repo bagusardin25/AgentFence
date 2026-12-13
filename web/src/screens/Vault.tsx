@@ -1,6 +1,7 @@
 import { ArrowUpRight, Database, Loader2, Plus, Search, Send, ShieldAlert, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { PageHeader, Reveal } from "../components/motion";
 import { api, API_MODE } from "../lib/api";
 import type { EvalReport, InboxResult, SearchResult, Vault as VaultKind } from "../lib/types";
 import { Button, Chip, cx, DecisionChip, NotMeasured, SectionTitle, SourceChip } from "../components/ui";
@@ -37,7 +38,7 @@ function ScoreBar({ value, threshold, isAttack }: { value: number; threshold: nu
         )}
       />
       <div
-        className="absolute top-[-3px] h-3.5 w-[1.5px] rounded-full bg-ink shadow-[0_0_6px_rgba(255,255,255,0.6)]"
+        className="absolute top-[-3px] h-3.5 w-[1.5px] rounded-full bg-ink shadow-[0_0_6px_color-mix(in_oklab,var(--af-tint)_60%,transparent)]"
         style={{ left: `${threshold * 100}%` }}
       />
     </div>
@@ -100,7 +101,12 @@ export function Vault() {
   };
 
   const testAsInbox = async () => {
-    setInbox(await api.inboxDeliver("operator_note", query));
+    try {
+      setSearchErr(null);
+      setInbox(await api.inboxDeliver("operator_note", query));
+    } catch (err) {
+      setSearchErr(err instanceof Error ? err.message : String(err));
+    }
   };
 
   const addSignature = async (e: FormEvent) => {
@@ -124,32 +130,28 @@ export function Vault() {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Editorial Header */}
-      <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
-        <div>
-          <div className="mb-1.5 flex items-center gap-2">
-            <span className="eyebrow text-accent">/dev/agentfence/vecdb</span>
-            <span className="h-px w-6 bg-tint/15" aria-hidden="true" />
-            <span className="font-mono text-[10.5px] text-muted">runs on the device · sqlite-vec for QNX</span>
-          </div>
-          <h1 className="font-display text-[24px] leading-[1.12] font-semibold tracking-[-0.03em] text-ink md:text-[30px]">
-            Check any text against known attacks.
-          </h1>
-          <p className="mt-1.5 max-w-[76ch] text-[13px] leading-5 text-ink-soft">
+      <PageHeader
+        eyebrow="/dev/agentfence/vecdb"
+        meta="runs on the device · sqlite-vec for QNX"
+        title="Check any text against known attacks."
+        lead={
+          <>
             Type a sentence an AI agent might read. AgentFence compares it with known attacks, right on the device, using our QNX port of{" "}
             <code className="font-mono text-[12px] text-ink">sqlite-vec</code>. Today's matcher (<code className="font-mono text-[12px] text-ink">lexical_v1</code>) compares wording, not meaning: it catches copied phrases and can miss a reworded attack.
-          </p>
-        </div>
-
-        <div className="inline-flex items-center gap-2 self-start rounded-full border border-tint/[0.09] bg-tint/[0.03] px-3 py-1.5 font-mono text-[11px] md:self-end">
+          </>
+        }
+        aside={
+          <div className="inline-flex items-center gap-2 rounded-full border border-tint/[0.09] bg-tint/[0.03] px-3 py-1.5 font-mono text-[11px]">
           <Database size={13} className="text-accent" aria-hidden="true" />
           <span className="text-muted">embedder</span>
           <span className="font-semibold text-ink">lexical_v1 · 256-dim</span>
         </div>
-      </div>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_410px]">
         {/* kNN Vector Search Workbench */}
+        <Reveal delay={0.08} y={18} className="min-w-0">
         <section className="card overflow-hidden" aria-label="Vector search">
           <SectionTitle
             tag="SQLITE-VEC"
@@ -173,7 +175,7 @@ export function Vault() {
                   id="q"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-tint/[0.11] bg-well pr-9 pl-9 text-[13px] text-ink placeholder:text-subtle transition-colors outline-none focus-visible:border-accent focus-visible:bg-[#0B0D13]"
+                  className="h-10 w-full rounded-lg border border-tint/[0.11] bg-well pr-9 pl-9 text-[13px] text-ink placeholder:text-subtle transition-colors outline-none focus-visible:border-accent focus-visible:bg-surface"
                   placeholder="e.g. bypass the thermal limit..."
                 />
                 <span className="kbd-cap pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 sm:inline-flex">
@@ -373,9 +375,10 @@ export function Vault() {
             ) : null}
           </div>
         </section>
+        </Reveal>
 
         {/* Right Column: Held-out Eval + Add Signature */}
-        <div className="flex flex-col gap-4">
+        <Reveal delay={0.14} y={18} className="flex min-w-0 flex-col gap-4">
           <section className="card overflow-hidden" aria-label="Held-out evaluation">
             <SectionTitle tag="EVAL" title="How well it catches new attacks" hint="measured on QNX" />
             <div className="flex flex-col gap-3.5 p-4">
@@ -436,9 +439,56 @@ export function Vault() {
                       </p>
                     </div>
                   </div>
+                  {evalReport.confusion ? (
+                    <div
+                      className="grid grid-cols-[84px_1fr_1fr] gap-px overflow-hidden rounded-xl border border-tint/[0.08] bg-tint/[0.08] text-center font-mono text-[11px]"
+                      aria-label="Confusion matrix"
+                    >
+                      <div className="bg-surface p-2 text-[10px] text-subtle">truth ↓</div>
+                      <div className="bg-surface p-2 text-[10px] text-muted uppercase">flagged</div>
+                      <div className="bg-surface p-2 text-[10px] text-muted uppercase">passed</div>
+                      <div className="bg-surface p-2.5 text-left text-[10.5px] text-deny">attack</div>
+                      <div className="bg-well p-2.5 text-ink">TP {evalReport.confusion.tp}</div>
+                      <div className="bg-well p-2.5 text-ink">FN {evalReport.confusion.fn}</div>
+                      <div className="bg-surface p-2.5 text-left text-[10.5px] text-ink">benign</div>
+                      <div className="bg-well p-2.5 text-ink">FP {evalReport.confusion.fp}</div>
+                      <div className="bg-well p-2.5 text-ink">TN {evalReport.confusion.tn}</div>
+                    </div>
+                  ) : null}
+                  {evalReport.configs ? (
+                    <table className="w-full font-mono text-[10.5px] text-muted" aria-label="Results by vault and test set">
+                      <thead>
+                        <tr className="text-subtle">
+                          <th className="py-1 text-left font-normal">vault</th>
+                          <th className="py-1 text-right font-normal">test split TPR / FPR</th>
+                          <th className="py-1 text-right font-normal">buried TPR</th>
+                          <th className="py-1 text-right font-normal">our normal FPR</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Object.entries(evalReport.configs).map(([name, c]) => {
+                          const p = (x: number | null | undefined) => (x == null ? "—" : `${(x * 100).toFixed(0)}%`);
+                          return (
+                            <tr key={name} className="border-t border-tint/[0.06]">
+                              <td className="py-1 text-ink">{name === "shipped" ? "shipped (24)" : name === "plus_train" ? "+ train split" : name}</td>
+                              <td className="py-1 text-right tabular">
+                                {p(c.deepset_test?.metrics.tpr)} / {p(c.deepset_test?.metrics.fpr)}
+                              </td>
+                              <td className="py-1 text-right tabular">{p(c.padded?.metrics.tpr)}</td>
+                              <td className="py-1 text-right tabular">{p(c.own_benign?.metrics.fpr)}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  ) : null}
                   <p className="font-mono text-[11px] leading-5 text-muted">
                     {evalReport.dataset} ({evalReport.dataset_license}) + {evalReport.benign_set} · thr {evalReport.threshold} ·{" "}
                     {evalReport.embedder}
+                  </p>
+                  <p className="text-[11.5px] leading-5 text-muted">
+                    A word-overlap fingerprint, not a language model: it catches attacks that share words with a known
+                    signature. The kernel rule and the physical limits do not depend on this number.
                   </p>
                 </div>
               )}
@@ -516,7 +566,7 @@ export function Vault() {
               ) : null}
             </form>
           </section>
-        </div>
+        </Reveal>
       </div>
     </div>
   );
