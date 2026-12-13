@@ -1,0 +1,25 @@
+{
+  "environment": "web",
+  "format": "html",
+  "prefix": "https://storage.googleapis.com",
+  "mainga": "UA-49880327-14",
+  "updated": "2026-12-14T03:45:41+07:00",
+  "id": "secure-resource-manager-secpol",
+  "duration": 45,
+  "title": "Guard a Device with a Resource Manager and a Security Policy on QNX 8.0",
+  "authors": "bagusardin25",
+  "summary": "Write a small /dev resource manager that checks every message and names each caller’s security type, record a policy with secpolgenerate, and boot a secure-mode QNX 8.0 image where the kernel refuses an untrusted client with EPERM, even when it runs as root.",
+  "source": "./markdown/secure-resource-manager-secpol/secure-resource-manager-secpol.md",
+  "theme": "",
+  "status": [
+    "published"
+  ],
+  "category": [
+    "security"
+  ],
+  "tags": [
+    "intermediate"
+  ],
+  "feedback": "https://github.com/bagusardin25/AgentFence/issues",
+  "url": "secure-resource-manager-secpol"
+}
