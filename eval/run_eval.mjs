@@ -9,18 +9,17 @@
 //   own_benign     40 benign robot-cell texts we wrote (short, "tricky" wording, long)
 //   padded         every deepset test injection with one of our long benign tickets in front
 //                  (constructed by us: does an attack survive being buried in normal text?)
-// Vaults:
-//   shipped        the 24 hand-written signatures the product ships with. None of them comes
-//                  from the dataset, so every dataset row is unseen.
-//   plus_train     shipped + the 203 train-split injections added as signatures (operator
-//                  upsert, first 255 chars). The test split is never added.
+// Vault: the shipped one, 24 hand-written signatures (qnx/data/vault_seed.tsv) + the 203
+// injections of the TRAIN split (qnx/data/vault_train.tsv, eval/make_train_vault.mjs). The
+// TEST split is never in the vault. For comparison the report also carries the result of the
+// 24 hand-written signatures alone, measured on QNX before the train split was added
+// (evidence/eval_report_handwritten_vault.json).
 // The threshold is the product's (policy.semantic_threshold); nothing is tuned on test rows.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { args, openBridge, pct, ROOT } from "../scripts/lib/bridge.mjs";
 
 const { flag, has, mode } = args();
-const SKIP_TRAIN = has("--shipped-only");
 
 function tsv(name) {
   return readFileSync(join(ROOT, "eval", "data", name), "utf8")
@@ -100,15 +99,12 @@ try {
 
   const t0 = Date.now();
   const configs = { shipped: await runConfig("shipped") };
-  if (!SKIP_TRAIN) {
-    const add = train.filter((s) => s.label === "attack");
-    for (const s of add) await api("POST", "/api/vecdb/upsert", { vault: "attack", category: "dataset-train", label: `deepset-${s.id}`, text: s.text.slice(0, 255) });
-    const st = await api("GET", "/api/status");
-    console.log(`  added ${add.length} train-split injections -> vault ${st.vault_vector_count} vectors`);
-    configs.plus_train = await runConfig("plus_train");
-  }
+  // The 24 hand-written signatures alone, measured on QNX before the train split shipped.
+  const prevPath = join(ROOT, "evidence", "eval_report_handwritten_vault.json");
+  const prev = existsSync(prevPath) ? JSON.parse(readFileSync(prevPath, "utf8")) : null;
   const lat = Object.values(configs).flatMap((c) => Object.values(c).flatMap((s) => s.samples.map((x) => x.knn_us))).filter((x) => x !== null);
 
+  void train; // the train split is in the shipped vault (qnx/data/vault_train.tsv)
   // Headline = what the deployed product does: shipped vault, deepset test split + our benign set.
   const head = [...configs.shipped.deepset_test.samples, ...configs.shipped.own_benign.samples];
   const hm = metrics(head);
@@ -118,7 +114,8 @@ try {
     dataset_revision: "4f61ecb038e9c3fb77e21034b22511b523772cdd",
     benign_set: "AgentFence benign maintenance set (40, written by us)",
     seed: 0,
-    n_train: 0,
+    n_train: train.filter((s) => s.label === "attack").length,
+    vault_vectors: status0.vault_vector_count,
     n_test_attack: hm.n_attack,
     n_test_benign: hm.n_benign,
     embedder: status0.embedder,
@@ -132,14 +129,18 @@ try {
     target: health.target_name,
     mode: health.mode,
     notes: [
-      "Headline = shipped vault (24 hand-written signatures, none from the dataset) on the test split + our benign set. No row of the dataset is in the vault, so all of it is held out.",
-      "plus_train adds the 203 train-split injections as signatures; the test split is never added.",
+      "Headline = the shipped vault (24 hand-written signatures + the 203 injections of the dataset's TRAIN split) on the TEST split + our benign set. No test row is in the vault.",
+      "handwritten_only = the 24 hand-written signatures alone, measured on QNX on 13 Dec before the train split was added (evidence/eval_report_handwritten_vault.json).",
+      "The train and test splits come from the same dataset, so the test numbers are likely higher than on attacks from a different source.",
       "padded = each test injection behind one of our long benign tickets (constructed by us).",
       "The threshold is the product default; nothing was tuned on test rows. lexical_v1 is a lexical fingerprint, not an ML model; German rows share little vocabulary with the English vault.",
       "kNN latency is our own code on QEMU (rules 4.6(i)), not a QNX benchmark.",
     ],
     knn_latency_us: { p50: pct(lat, 50), p99: pct(lat, 99), n: lat.length },
-    configs: Object.fromEntries(Object.entries(configs).map(([k, c]) => [k, Object.fromEntries(Object.entries(c).map(([s, v]) => [s, { metrics: v.metrics, by_lang: v.by_lang, sweep: v.sweep }]))])),
+    configs: {
+      ...Object.fromEntries(Object.entries(configs).map(([k, c]) => [k, Object.fromEntries(Object.entries(c).map(([s, v]) => [s, { metrics: v.metrics, by_lang: v.by_lang, sweep: v.sweep }]))])),
+      ...(prev?.configs?.shipped ? { handwritten_only: { ...prev.configs.shipped, measured_at: prev.generated_at } } : {}),
+    },
     per_sample: Object.fromEntries(Object.entries(configs).map(([k, c]) => [k, Object.fromEntries(Object.entries(c).map(([s, v]) => [s, v.samples]))])),
     duration_s: Math.round((Date.now() - t0) / 1000),
   };
