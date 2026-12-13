@@ -1,0 +1,128 @@
+# This file represents errors that have been encountered.  These errors might be
+# expected.  Alternatively, some of these rules might need to be added to the
+# security policy.
+
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 agentfence (pid:983064 type:agentfence_t) failed to use ability schedule as root
+2026-12-13 05:11:22 sh (pid:1232918 type:operator_t) failed to use ability channel_connect:devb_t as non-root
+2026-12-13 05:11:22 sh (pid:1232918 type:operator_t) failed to use ability channel_connect:hwdev_t as non-root
+
+# === Rules for type agent_untrusted_t ============
+allow agent_untrusted_t self:ability {
+    nonroot
+    channel_connect:hwdev_t
+};
+
+# === Rules for type agentfence_t ============
+allow agentfence_t self:ability {
+    schedule
+    channel_connect:slogger_t
+};
+
+# === Rules for type hwdev_t ============
+allow hwdev_t self:ability {
+    channel_connect:slogger_t
+};
+
+# === Rules for type operator_t ============
+allow operator_t self:ability {
+    nonroot
+    channel_connect:hwdev_t,devb_t
+};
+

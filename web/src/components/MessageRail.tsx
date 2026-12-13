@@ -16,6 +16,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { DECISION_META, describeRequest, TONE_CLASSES } from "../lib/decisions";
 import type { FenceDecisionEvent } from "../lib/types";
 import type { Trace } from "../state/studio";
+import { fmt1 } from "../lib/useSourceMode";
 import { Button, Chip, CornerMarks, cx, DecisionChip } from "./ui";
 
 type CpState = "pass" | "fail" | "hold" | "skip" | "na";
@@ -300,7 +301,7 @@ function TorqueGauge({ torqueNm, maxNm = 40, active }: { torqueNm: number; maxNm
           textAnchor="middle"
           className="fill-ink font-mono text-[13px] font-semibold tabular"
         >
-          {torqueNm}
+          {fmt1(torqueNm)}
         </text>
         <text x="40" y="43" textAnchor="middle" className="fill-muted font-mono text-[7.5px]">
           Nm / {maxNm} max

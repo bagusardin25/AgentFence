@@ -1,0 +1,21 @@
+{
+  "name": "agentfence-bridge",
+  "private": true,
+  "version": "0.1.0",
+  "description": "HTTP/JSON bridge between AgentFence Studio and the QNX 8.0 target (PRD §8).",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node --experimental-strip-types --no-warnings=ExperimentalWarning src/main.ts",
+    "start:hostsim": "node --experimental-strip-types --no-warnings=ExperimentalWarning src/main.ts --target hostsim",
+    "start:qnx": "node --experimental-strip-types --no-warnings=ExperimentalWarning src/main.ts --target qnx",
+    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "^7.0.2"
+  }
+}

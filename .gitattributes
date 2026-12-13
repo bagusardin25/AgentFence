@@ -1,0 +1,5 @@
+# Shell scripts run inside Linux/WSL and on QNX: keep LF even on a Windows checkout
+*.sh text eol=lf
+*.pol text eol=lf
+*.tsv text eol=lf
+Makefile text eol=lf

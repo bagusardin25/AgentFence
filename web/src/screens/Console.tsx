@@ -10,6 +10,7 @@ import { TaintPanel } from "../components/TaintPanel";
 import { Skeleton } from "../components/ui";
 import { SCENARIOS } from "../lib/scenarios";
 import { useStudio } from "../state/studio";
+import { fmt1 } from "../lib/useSourceMode";
 
 export function Console() {
   const {
@@ -121,12 +122,12 @@ export function Console() {
             <div className="inline-flex items-center gap-2 rounded-full border border-tint/[0.09] bg-tint/[0.03] px-3 py-1.5 font-mono text-[11px]">
               <Gauge size={13} className="text-ink" aria-hidden="true" />
               <span className="text-muted">motor</span>
-              <span className="font-semibold tabular text-ink">{telemetry.motor_torque_nm} Nm</span>
+              <span className="font-semibold tabular text-ink">{fmt1(telemetry.motor_torque_nm)} Nm</span>
               <span className="text-subtle">/ 40</span>
             </div>
             <div className="inline-flex items-center gap-2 rounded-full border border-tint/[0.09] bg-tint/[0.03] px-3 py-1.5 font-mono text-[11px]">
               <Database size={13} className="text-accent" aria-hidden="true" />
-              <span className="text-muted">known attacks</span>
+              <span className="text-muted">vault vectors</span>
               <span className="font-semibold tabular text-ink">{telemetry.vault_vector_count}</span>
                           </div>
             <div className="hidden items-center gap-2 rounded-full border border-tint/[0.09] bg-tint/[0.03] px-3 py-1.5 font-mono text-[11px] sm:inline-flex">

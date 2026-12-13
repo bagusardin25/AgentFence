@@ -72,12 +72,20 @@ export function Evidence() {
     const url = URL.createObjectURL(new Blob([policy.secpol_source], { type: "text/plain" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = "agentfence.pol";
+    a.download = policyFile;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   const types = policy?.secpol_types ?? [];
+  // The file name and status come from the policy itself, not from the UI.
+  const isSecure = policy?.secpol_source.includes("agentfence_secure.pol") ?? false;
+  const policyFile = isSecure ? "agentfence_secure.pol" : "agentfence.pol";
+  const policyHint = !policy
+    ? "loading"
+    : isSecure
+      ? "enforced · --secpol=secure · tested on QNX 8.0"
+      : "AgentFence rules only";
   const targets = ["agentfence_t", "hwdev_t"];
   const presentCount = bundle ? bundle.files.filter((f) => f.sha256).length : 0;
 
@@ -95,7 +103,7 @@ export function Evidence() {
             The rules QNX enforces, and the proof they ran.
           </h1>
           <p className="mt-1.5 max-w-[76ch] text-[13px] leading-5 text-ink-soft">
-            This is the security policy built into the QNX image (<code className="font-mono text-[12px] text-ink">mkqnximage --policy</code>), and the log files from our test runs. Each file shows a fingerprint (sha256), so anyone can check it was not changed.
+            This is the security policy built into the QNX image (<code className="font-mono text-[12px] text-ink">mkqnximage --policy … --secpol=secure</code>), and the log files from our test runs. Each file shows a fingerprint (sha256), so anyone can check it was not changed.
           </p>
         </div>
 
@@ -117,8 +125,8 @@ export function Evidence() {
         <section className="card min-w-0 overflow-hidden" aria-label="Security policy">
           <SectionTitle
             tag="SECPOL"
-            title="agentfence.pol"
-            hint="draft · pending QEMU spike"
+            title={policyFile}
+            hint={policyHint}
             right={
               <div className="flex items-center gap-1.5">
                 <Button variant="ghost" onClick={copy} disabled={!policy} className="min-h-7 px-2.5 text-[11.5px]">

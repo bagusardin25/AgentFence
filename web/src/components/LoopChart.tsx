@@ -118,10 +118,20 @@ export function LoopChart({ t, samples = [] }: { t: SystemTelemetrySnapshot | nu
           {/* Centered honest notice overlay */}
           <div className="mt-2 flex items-start gap-2.5 rounded-lg border border-tint/[0.07] bg-tint/[0.025] px-3 py-2.5">
             <Radio size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
-            <p className="text-[11.5px] leading-5 text-muted">
-              <strong className="font-medium text-ink-soft">Waiting for a QNX run.</strong> The motor loop must run every{" "}
-              <span className="font-mono text-deny">{periodMs} ms</span>. Once a run from QNX 8.0 is loaded, this chart shows each loop against that deadline, so you can see whether an attack flood delays it. It times our own loop, not the QNX RTOS.
-            </p>
+            {t && t.control_loop_ticks !== null ? (
+              <p className="text-[11.5px] leading-5 text-muted">
+                <strong className="font-medium text-ink-soft">
+                  {t.control_loop_ticks.toLocaleString("en-US")} loops ran on QNX 8.0, {t.control_loop_deadline_misses ?? 0} missed the{" "}
+                  <span className="font-mono text-deny">{periodMs} ms</span> deadline.
+                </strong>{" "}
+                These are the loop's own counters. Per-tick timings are not exported yet, so no trace is drawn. It times our own loop, not the QNX RTOS.
+              </p>
+            ) : (
+              <p className="text-[11.5px] leading-5 text-muted">
+                <strong className="font-medium text-ink-soft">Waiting for a QNX run.</strong> The motor loop must run every{" "}
+                <span className="font-mono text-deny">{periodMs} ms</span>. Once a run from QNX 8.0 is loaded, this shows how many loops ran and how many missed that deadline. It times our own loop, not the QNX RTOS.
+              </p>
+            )}
           </div>
         </div>
       </section>

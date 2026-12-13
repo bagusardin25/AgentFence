@@ -188,7 +188,7 @@ export function Vault() {
                 <Button
                   type="button"
                   onClick={testAsInbox}
-                  disabled={!query.trim() || replay}
+                  disabled={!query.trim() || (replay && !EXAMPLES.some((ex) => ex === query.replace(/\s+/g, " ").trim()))}
                   title="Deliver this text to the agent through /dev/agentfence/inbox"
                   className="h-10 flex-1 sm:flex-none"
                 >

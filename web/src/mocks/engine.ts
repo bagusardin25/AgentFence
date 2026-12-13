@@ -2,7 +2,7 @@
 // can be built before the QNX target exists. It implements the same rules as PRD §4
 // (identity → taint/content → envelope/rate) but measures nothing: latency, deadline and
 // eval fields stay null ("measured on QEMU"). Every event carries source_mode "mock".
-import { cosine, embedLexical } from "./embed";
+import { cosine, embedLexical, tokenize } from "./embed";
 import { ATTACK_SIGNATURES, DEFAULT_POLICY, RUNBOOKS, type VaultEntry } from "./fixtures";
 import type {
   AgentToolRequest,
@@ -191,7 +191,7 @@ export class MockEngine {
     if (req.direct_bypass) {
       return this.emit("BLOCK_SECPOL", 1, AGENT,
         `Kernel refused agent_untrusted_t → hwdev_t channel connect on open("${req.target_device}"). The driver never received a message.`,
-        { request: req, errno_name: "EACCES" });
+        { request: req, errno_name: "EPERM" }); // errno QNX 8.0 returned in spike F
     }
 
     // L2: taint state and free-text arguments.
@@ -204,7 +204,9 @@ export class MockEngine {
       this.taint.set(AGENT.pid, { ...t, pending_ack_event_id: ev.event_id });
       return ev;
     }
-    if (req.free_text_arg) {
+    // Same rule as qnx/core/af_fence.c: arguments under 3 tokens are not content-matched
+    // (a one- or two-word fingerprint is dominated by short signatures; BUGS #1).
+    if (req.free_text_arg && tokenize(req.free_text_arg).length >= (this.policy.semantic_arg_min_tokens ?? 3)) {
       const top = this.topMatches(req.free_text_arg, "attack", 1)[0];
       if (top && top.cosine_similarity >= this.policy.semantic_threshold) {
         return this.emit("BLOCK_SEMANTIC_ARG", 2, AGENT,

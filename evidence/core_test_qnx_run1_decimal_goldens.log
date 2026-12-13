@@ -1,0 +1,8 @@
+# qnx/core unit tests on QNX 8.0 (QEMU x86_64), 2026-12-13T04:50:59Z
+# target: QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+[core] lexical_v1 dim=256, vault entries=24, golden queries=34
+  FAIL core/tests/test_core.c:169: TS/C parity: 448/816 cosines bit-identical, max |diff| = 2.22e-16
+  parity: 448/816 cosines bit-identical to web/src/mocks/embed.ts (max |diff| 2.22e-16)
+  flood: 500 calls in 1 s -> 29 allowed, 471 BLOCK_RATELIMIT (budget 29.96)
+[core] FAIL 1/93 checks failed
+exit=1

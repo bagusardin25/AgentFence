@@ -41,8 +41,9 @@ import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "re
 import { BackToTop } from "../components/BackToTop";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { buttonClass, Chip, cx, DecisionChip } from "../components/ui";
-import { api, API_MODE } from "../lib/api";
+import { api } from "../lib/api";
 import { SmoothScrollProvider, useSmoothScroll } from "../lib/smoothScroll";
+import { useSourceMode, type ShownMode } from "../lib/useSourceMode";
 import type { Decision, EvidenceBundle } from "../lib/types";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -474,7 +475,7 @@ function VerdictMatrix() {
     return () => clearInterval(t);
   }, [paused]);
 
-  const source = API_MODE === "replay" ? "recorded on QNX 8.0" : API_MODE === "live" ? "live from QNX 8.0" : "simulated in your browser";
+  const source = SOURCE_TEXT[useSourceMode()];
 
   return (
     <div
@@ -696,9 +697,7 @@ function Hero() {
             transition={{ duration: 0.6, delay: 0.38, ease: EASE }}
             className="mt-5 max-w-[500px] text-[12.5px] leading-5 text-muted"
           >
-            {API_MODE === "mock"
-              ? "The demo runs in your browser. Results recorded on QNX 8.0 are added to the Proof page as each run finishes."
-              : "The demo replays runs recorded on QNX 8.0. Every number links to its log file."}
+            <DemoNote />
           </motion.p>
         </motion.div>
         <motion.div
@@ -1364,7 +1363,7 @@ function Proof() {
 /* ---------------------------------------------------------------- open source */
 
 const OPEN = [
-  { icon: GitFork, title: "sqlite-vec for QNX 8.0", body: "A fast search library, ported to QNX so devices can spot bad content offline.", status: "port in progress" },
+  { icon: GitFork, title: "sqlite-vec for QNX 8.0", body: "A fast search library, ported to QNX so devices can spot bad content offline.", status: "ported · tests pass on QNX 8.0" },
   { icon: BookOpen, title: "Step-by-step codelab", body: "Build your own secure QNX driver in about 45 minutes, on a free QNX setup.", status: "being written" },
   { icon: Terminal, title: "MIT licence", body: "Free to reuse. Every claim on this page points to a log file and a command.", status: "public at submission" },
 ];
@@ -1630,6 +1629,27 @@ function LandingContent() {
       <BackToTop />
     </div>
   );
+}
+
+
+const SOURCE_TEXT: Record<ShownMode, string> = {
+  mock: "simulated in your browser",
+  verified_replay: "recorded on QNX 8.0",
+  live_qnx: "live from QNX 8.0",
+  host_sim: "host simulator, not QNX",
+  offline: "bridge offline",
+  connecting: "connecting to the bridge",
+};
+
+function DemoNote() {
+  const shown = useSourceMode();
+  if (shown === "mock")
+    return <>The demo runs in your browser. The Proof page links to the logs recorded on QNX 8.0.</>;
+  if (shown === "verified_replay")
+    return <>The demo replays responses recorded on QNX 8.0 (QEMU, secure security policy). Every number links to its log file.</>;
+  if (shown === "live_qnx") return <>Connected to QNX 8.0 through the local bridge.</>;
+  if (shown === "host_sim") return <>Connected to the host simulator through the local bridge. This is not QNX.</>;
+  return <>Waiting for the local bridge.</>;
 }
 
 export function Landing() {

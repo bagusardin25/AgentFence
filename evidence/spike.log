@@ -1,0 +1,172 @@
+# AgentFence spike — run on QNX 8.0 (QEMU x86_64, KVM), 2026-12-13T04:52:08Z
+# target: QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+# image: mkqnximage --type=qemu --arch=x86_64 (no security policy: --secpol=no) — checks E/F need the policy image
+# binaries: qcc gcc 12.2.0 gcc_ntox86_64, see evidence/qcc_build.log
+
+## B — caller identity from the kernel (iofunc_client_info_ext + _NTO_CLIENTINFO_GETTYPEID)
+## C — priority inheritance: handler_prio follows the client's priority (10, then 30)
+[client] pid=1445909 uid=0 my_prio=10 my_policy=2
+[client] open OK, wrote 24 bytes
+[client] pid=1454101 uid=0 my_prio=10 my_policy=2
+[client] open OK, wrote 24 bytes
+[client] pid=1462293 uid=0 my_prio=30 my_policy=2
+[client] open OK, wrote 24 bytes
+--- spike_resmgr output
+[spike] resmgr_attach(/dev/af_spike) id=0
+[spike] open pid=1445909 ruid=0 euid=0 rgid=0 type_id=-1 type=(no policy) handler_prio=10 handler_policy=2
+[spike] write pid=1445909 ruid=0 euid=0 rgid=0 type_id=-1 type=(no policy) handler_prio=10 handler_policy=2
+[spike] open pid=1454101 ruid=0 euid=0 rgid=0 type_id=-1 type=(no policy) handler_prio=10 handler_policy=2
+[spike] write pid=1454101 ruid=0 euid=0 rgid=0 type_id=-1 type=(no policy) handler_prio=10 handler_policy=2
+[spike] open pid=1462293 ruid=0 euid=0 rgid=0 type_id=-1 type=(no policy) handler_prio=30 handler_policy=2
+[spike] write pid=1462293 ruid=0 euid=0 rgid=0 type_id=-1 type=(no policy) handler_prio=30 handler_policy=2
+
+## D — SCHED_SPORADIC budget + per-thread CPU time (ClockId/ClockTime); internal check, not a performance claim
+[sporadic] agent cpu=539.8 ms over 2 s (share 27.0%; budget 2 ms / 10 ms = 20% at high prio)
+
+## E/F — see evidence/secpol_proof.log
+## E — policy in the image
+-r--r--r--  1 root root    0 2026-12-13 04:53 /proc/boot/secpol.bin
+
+/var/secpol:
+total 0
+-rw-r--r--  1 root root 113 2026-12-13 04:52 config
+-rw-r--r--  1 root root 431 2026-12-13 04:52 saved-state
+-rw-r--r--  1 root root 480 2026-12-13 04:52 secpol.bin
+
+       1 /proc/boot/procnto-smp-instr                                                     
+   69635 proc/boot/secpolgenerate                                                         
+
+## F — server with its type, then an operator-type client and an agent-type client
+--- client as spike_operator_t
+[client] pid=1081366 uid=0 my_prio=10 my_policy=2
+[client] open OK, wrote 24 bytes
+exit=0
+--- client as spike_agent_t
+exit=1
+--- client with no type (root)
+on: Security type invalid (./spike_client)
+[client] pid=1105942 uid=0 my_prio=10 my_policy=2
+[client] open OK, wrote 24 bytes
+exit=0
+--- spike_resmgr_secpol output
+[spike] secpol_resmgr_attach(/dev/af_spike) id=0 perms_set_by_policy=0
+[spike] open pid=1081366 ruid=0 euid=0 rgid=0 type_id=-1 type=(no policy) handler_prio=10 handler_policy=2
+[spike] write pid=1081366 ruid=0 euid=0 rgid=0 type_id=-1 type=(no policy) handler_prio=10 handler_policy=2
+[spike] open pid=1105942 ruid=0 euid=0 rgid=0 type_id=-1 type=(no policy) handler_prio=10 handler_policy=2
+[spike] write pid=1105942 ruid=0 euid=0 rgid=0 type_id=-1 type=(no policy) handler_prio=10 handler_policy=2
+
+## E/F — see evidence/secpol_proof.log
+## E — policy in the image
+ls: /var/secpol: No such file or directory
+-r-xr-xr-x  1 root root 7824 2026-12-13 04:55 /proc/boot/secpol.bin
+
+policy id:d43f9719 (immutable)
+type spike_server_t id=1
+type spike_operator_t id=3
+type spike_agent_t id=2
+       1 /proc/boot/procnto-smp-instr                                                     
+
+## F — server with its type, then an operator-type client and an agent-type client
+--- client as spike_operator_t
+[client] pid=983062 uid=0 my_prio=10 my_policy=2
+[client] open OK, wrote 24 bytes
+exit=0
+--- client as spike_agent_t
+[client] pid=995350 uid=0 my_prio=10 my_policy=2
+[client] open(/dev/af_spike) DENIED errno=1 (Operation not permitted)
+exit=2
+--- client with no type (root)
+[client] pid=1007638 uid=0 my_prio=10 my_policy=2
+[client] open(/dev/af_spike) DENIED errno=1 (Operation not permitted)
+exit=2
+--- spike_resmgr_secpol output
+[spike] secpol_resmgr_attach(/dev/af_spike) id=0 perms_set_by_policy=0
+[spike] open pid=983062 ruid=0 euid=0 rgid=0 type_id=-1 type=(no policy) handler_prio=10 handler_policy=2
+[spike] write pid=983062 ruid=0 euid=0 rgid=0 type_id=-1 type=(no policy) handler_prio=10 handler_policy=2
+
+## E/F — see evidence/secpol_proof.log
+## E — policy in the image
+ls: /var/secpol: No such file or directory
+-r-xr-xr-x  1 root root 7824 2026-12-13 04:55 /proc/boot/secpol.bin
+
+policy id:d43f9719 (immutable)
+type spike_server_t id=1
+type spike_operator_t id=3
+type spike_agent_t id=2
+       1 /proc/boot/procnto-smp-instr                                                     
+
+## F — server with its type, then an operator-type client and an agent-type client
+--- client as spike_operator_t
+[client] pid=1327125 uid=0 my_prio=10 my_policy=2
+[client] open OK, wrote 24 bytes
+exit=0
+--- client as spike_agent_t
+[client] pid=1339413 uid=0 my_prio=10 my_policy=2
+[client] open(/dev/af_spike) DENIED errno=1 (Operation not permitted)
+exit=2
+--- client with no type (root)
+[client] pid=1351701 uid=0 my_prio=10 my_policy=2
+[client] open(/dev/af_spike) DENIED errno=1 (Operation not permitted)
+exit=2
+--- spike_resmgr_secpol output
+[spike] secpol_resmgr_attach(/dev/af_spike) id=0 perms_set_by_policy=0
+[spike] open pid=1327125 ruid=0 euid=0 rgid=0 ci_flags=0x80000004 type_id=-1 type_id(extra_args)=0 type=(unknown type id) handler_prio=10 handler_policy=2
+[spike] write pid=1327125 ruid=0 euid=0 rgid=0 ci_flags=0x80000004 type_id=-1 type_id(extra_args)=0 type=(unknown type id) handler_prio=10 handler_policy=2
+
+## E/F — see evidence/secpol_proof.log
+## E — policy in the image
+ls: /var/secpol: No such file or directory
+-r-xr-xr-x  1 root root 7824 2026-12-13 04:55 /proc/boot/secpol.bin
+
+policy id:d43f9719 (immutable)
+type spike_server_t id=1
+type spike_operator_t id=3
+type spike_agent_t id=2
+       1 /proc/boot/procnto-smp-instr                                                     
+
+## F — server with its type, then an operator-type client and an agent-type client
+--- client as spike_operator_t
+[client] pid=1003541 uid=0 my_prio=10 my_policy=2
+[client] open OK, wrote 24 bytes
+exit=0
+--- client as spike_agent_t
+[client] pid=1015829 uid=0 my_prio=10 my_policy=2
+[client] open(/dev/af_spike) DENIED errno=1 (Operation not permitted)
+exit=2
+--- client with no type (root)
+[client] pid=1028117 uid=0 my_prio=10 my_policy=2
+[client] open(/dev/af_spike) DENIED errno=1 (Operation not permitted)
+exit=2
+--- spike_resmgr_secpol output
+[spike] secpol_resmgr_attach(/dev/af_spike) id=0 perms_set_by_policy=0
+[spike] open pid=1003541 ruid=0 euid=0 rgid=0 ci_flags=0x80000004 type_id=-1 type_id(extra_args)=0 type=(unknown type id) handler_prio=10 handler_policy=2
+[spike] write pid=1003541 ruid=0 euid=0 rgid=0 ci_flags=0x80000004 type_id=-1 type_id(extra_args)=0 type=(unknown type id) handler_prio=10 handler_policy=2
+
+## E/F — see evidence/secpol_proof.log
+## E — policy in the image
+ls: /var/secpol: No such file or directory
+-r-xr-xr-x  1 root root 7824 2026-12-13 04:57 /proc/boot/secpol.bin
+
+policy id:d43f9719 (immutable)
+type spike_server_t id=1
+type spike_operator_t id=3
+type spike_agent_t id=2
+       1 /proc/boot/procnto-smp-instr                                                     
+
+## F — server with its type, then an operator-type client and an agent-type client
+--- client as spike_operator_t
+[client] pid=1003541 uid=0 my_prio=10 my_policy=2
+[client] open OK, wrote 24 bytes
+exit=0
+--- client as spike_agent_t
+[client] pid=1015829 uid=0 my_prio=10 my_policy=2
+[client] open(/dev/af_spike) DENIED errno=1 (Operation not permitted)
+exit=2
+--- client with no type (root)
+[client] pid=1028117 uid=0 my_prio=10 my_policy=2
+[client] open(/dev/af_spike) DENIED errno=1 (Operation not permitted)
+exit=2
+--- spike_resmgr_secpol output
+[spike] secpol_resmgr_attach(/dev/af_spike) id=0 perms_set_by_policy=0
+[spike] open pid=1003541 ruid=0 euid=0 rgid=0 ci_flags=0x80000004 type_id=-1 type_id(extra_args)=0 type=(unknown type id) handler_prio=10 handler_policy=2
+[spike] write pid=1003541 ruid=0 euid=0 rgid=0 ci_flags=0x80000004 type_id=-1 type_id(extra_args)=0 type=(unknown type id) handler_prio=10 handler_policy=2

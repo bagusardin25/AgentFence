@@ -43,6 +43,65 @@ jobs:
       - name: Build
         run: pnpm run build
 
+  qnx-core:
+    name: Fence core (C11 host tests, ASan/UBSan, TS parity)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Goldens match the browser's TypeScript
+        run: |
+          node --experimental-strip-types qnx/core/tests/gen_golden.mjs
+          git diff --exit-code -- qnx/data qnx/core/tests
+
+      - name: Unit tests (gcc, -Werror)
+        run: make -C qnx/core CC=gcc test
+
+      - name: Unit tests (clang, ASan + UBSan)
+        run: make -C qnx/core CC=clang sanitize
+
+  bridge:
+    name: Bridge (typecheck + HTTP tests over the host simulator)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bridge
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: bridge/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the host simulator (not QNX)
+        run: make -C ../qnx/core CC=gcc hostsim
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Tests
+        run: pnpm test
+
   qnx-scripts:
     name: QNX Scripts Syntax Check
     runs-on: ubuntu-latest
@@ -52,4 +111,8 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Check shell script syntax
-        run: bash -n qnx/spike/fetch_third_party.sh
+        run: |
+          bash -n qnx/spike/fetch_third_party.sh
+          bash -n qnx/scripts/deploy.sh
+          bash -n qnx/scripts/make_image.sh
+          sh -n qnx/scripts/start_agentfence.sh

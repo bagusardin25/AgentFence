@@ -25,4 +25,5 @@ unzip -o -j "$sqlite_zip" "*/sqlite3.c" "*/sqlite3.h" "*/sqlite3ext.h" -d sqlite
 unzip -o "$vec_zip" -d sqlite-vec
 
 ls -l sqlite sqlite-vec
+"$ROOT/ports/sqlite-vec-qnx/apply.sh"   # QNX 8.0 port of sqlite-vec
 echo "third_party ready"

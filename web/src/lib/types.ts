@@ -27,6 +27,8 @@ export interface ClientKernelIdentity {
   sched_policy: SchedPolicy;
   sched_priority: number;
   verified_by_kernel: boolean;
+  /** secpol_type: type id from the kernel · uid_map: role from the kernel-supplied uid · host_sim: not QNX. Absent in the browser simulation. */
+  identity_source?: "secpol_type" | "uid_map" | "host_sim";
 }
 
 export type InboxSource = "maintenance_ticket" | "operator_note" | "document" | "sensor_note";
@@ -102,6 +104,8 @@ export interface SecpolTypeRule {
 export interface FencePolicy {
   profile_name: string;
   semantic_threshold: number;
+  /** Free-text tool arguments with fewer tokens are not content-matched. */
+  semantic_arg_min_tokens?: number;
   max_torque_nm: number;
   max_velocity_rads: number;
   max_valve_psi: number;

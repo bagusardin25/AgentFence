@@ -124,7 +124,7 @@ export function KpiStrip({ t, suite }: { t: SystemTelemetrySnapshot | null; suit
         delay={0.1}
         foot={<>Detection rate on attacks it has never seen before (TPR / FPR)</>}
       >
-        <NotMeasured>after the QNX run</NotMeasured>
+        <NotMeasured>held-out eval not run yet</NotMeasured>
       </Kpi>
 
       <Kpi
@@ -135,7 +135,7 @@ export function KpiStrip({ t, suite }: { t: SystemTelemetrySnapshot | null; suit
       >
         {t.own_p99_us !== null ? (
           <span className="font-display text-[24px] leading-7 font-semibold tracking-[-0.03em] tabular text-ink">
-            {t.own_p99_us} <span className="font-mono text-[13px] font-normal text-muted">µs</span>
+            {Math.round(t.own_p99_us * 10) / 10} <span className="font-mono text-[13px] font-normal text-muted">µs</span>
           </span>
         ) : (
           <NotMeasured>after the QNX run</NotMeasured>

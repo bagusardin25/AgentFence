@@ -4,8 +4,70 @@
     {
       "name": "studio",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--dir", "web", "dev"],
+      "runtimeArgs": [
+        "--dir",
+        "web",
+        "dev"
+      ],
       "port": 5173
+    },
+    {
+      "name": "bridge-hostsim",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "--experimental-strip-types",
+        "--no-warnings=ExperimentalWarning",
+        "bridge/src/main.ts",
+        "--target",
+        "hostsim"
+      ],
+      "port": 8787
+    },
+    {
+      "name": "studio-live",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "web",
+        "exec",
+        "vite",
+        "--mode",
+        "live",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
+      "port": 5174
+    },
+    {
+      "name": "bridge-qnx",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "--experimental-strip-types",
+        "--no-warnings=ExperimentalWarning",
+        "bridge/src/main.ts",
+        "--target",
+        "qnx",
+        "--transport",
+        "wsl"
+      ],
+      "port": 8787
+    },
+    {
+      "name": "studio-replay",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "web",
+        "exec",
+        "vite",
+        "--mode",
+        "replay",
+        "--port",
+        "5175",
+        "--strictPort"
+      ],
+      "port": 5175
     }
   ]
 }

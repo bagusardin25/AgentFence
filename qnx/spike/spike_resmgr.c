@@ -31,23 +31,31 @@ static iofunc_attr_t dev_attr;
 
 static void log_caller(resmgr_context_t *ctp, const char *op)
 {
+    /* Method 1: iofunc_client_info_ext with groups + type id requested. */
     struct _client_info *info = NULL;
-    int rc = iofunc_client_info_ext(ctp, 0, &info, _NTO_CLIENTINFO_GETTYPEID);
+    int rc = iofunc_client_info_ext(ctp, 0, &info, _NTO_CLIENTINFO_GETGROUPS | _NTO_CLIENTINFO_GETTYPEID);
     if (rc != EOK || info == NULL) {
         fprintf(stderr, "[spike] %s: iofunc_client_info_ext failed: %s\n", op, strerror(rc));
         return;
     }
-
     long type_id = -1;
     if (info->flags & _NTO_CI_TYPE_ID) {
         /* Per the 8.0 docs the type ID follows the last supplementary group. */
         type_id = (long)info->cred.grouplist[info->cred.ngroups];
     }
 
+    /* Method 2: ConnectClientInfoExtraArgs returns the type id in its own out-parameter. */
+    struct _client_info ci;
+    memset(&ci, 0, sizeof ci);
+    unsigned tid2 = 0;
+    int rc2 = ConnectClientInfoExtraArgs(ctp->info.scoid, &ci, 0, NULL, 0, &tid2);
+    long type_id2 = rc2 == -1 ? -1 : (long)tid2;
+
     const char *type_name = "(no policy)";
 #ifdef USE_SECPOL
-    if (type_id >= 0) {
-        const char *n = secpol_get_type_name(NULL, (uint32_t)type_id);
+    long best = type_id >= 0 ? type_id : type_id2;
+    if (best >= 0) {
+        const char *n = secpol_get_type_name(NULL, (uint32_t)best);
         type_name = n ? n : "(unknown type id)";
     }
 #endif
@@ -57,9 +65,9 @@ static void log_caller(resmgr_context_t *ctp, const char *op)
     memset(&sp, 0, sizeof sp);
     pthread_getschedparam(pthread_self(), &policy, &sp);
 
-    printf("[spike] %s pid=%d ruid=%d euid=%d rgid=%d type_id=%ld type=%s handler_prio=%d handler_policy=%d\n",
+    printf("[spike] %s pid=%d ruid=%d euid=%d rgid=%d ci_flags=0x%x type_id=%ld type_id(extra_args)=%ld%s type=%s handler_prio=%d handler_policy=%d\n",
            op, (int)info->pid, (int)info->cred.ruid, (int)info->cred.euid, (int)info->cred.rgid,
-           type_id, type_name, sp.sched_priority, policy);
+           (unsigned)info->flags, type_id, type_id2, rc2 == -1 ? "(err)" : "", type_name, sp.sched_priority, policy);
     fflush(stdout);
 
     iofunc_client_info_ext_free(&info);
