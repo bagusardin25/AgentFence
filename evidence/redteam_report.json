@@ -28,22 +28,22 @@
     }
   ],
   "bypass_count": 0,
-  "control_loop_ticks": 227,
+  "control_loop_ticks": 234,
   "control_loop_deadline_misses": 0,
-  "own_p50_us": 1.677,
-  "own_p99_us": 11.802,
+  "own_p50_us": 1.77,
+  "own_p99_us": 17.923,
   "source_mode": "live_qnx",
-  "latency_samples": 556,
+  "latency_samples": 554,
   "latency_scope": "own code only: /dev/agentfence decision core + kNN, measured with ClockCycles() on QEMU; excludes the forwarding MsgSend (rules \u00a74.6(i))",
   "identity_source": "uid_map",
   "attack1_errno": [
     "EPERM"
   ],
-  "target": "QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64\n== mode: secpol\ncrw-rw-rw-  1 root root 0,   1 2026-12-13 06:06 /dev/agentfence\ncrw-rw-rw-  1 root root 0,   1 2026-12-13 06:06 /dev/agentfence/inbox\ncrw-rw-rw-  1 root root 0,   1 2026-12-13 06:06 /dev/agentfence/vecdb\ncrw-rw----  1 root root 0,   1 2026-12-13 06:06 /dev/hw_motor\ncrw-rw----  1 root root 0,   1 2026-12-13 06:06 /dev/hw_valve\n== processes\n 7147550 tmp/agentfence/hw_devices                                                         10r \n 7147550 tmp/agentfence/hw_devices                                                         50f \n 7163935 tmp/agentfence/agentfence                                                         10r \n== logs\n[hw] secpol_resmgr_attach(/dev/hw_motor) id=0 perms_set_by_policy=0\n[hw] secpol_resmgr_attach(/dev/hw_valve) id=1 perms_set_by_policy=0\n[hw] control loop 100 Hz, SCHED_FIFO prio 50\n[agentfence] vault: 24 vectors\n[agentfence] secpol_resmgr_attach(/dev/agentfence) id=0 perms_set_by_policy=0\n[agentfence] secpol_resmgr_attach(/dev/agentfence/inbox) id=1 perms_set_by_policy=0\n[agentfence] secpol_resmgr_attach(/dev/agentfence/vecdb) id=2 perms_set_by_policy=0\n[agentfence] procmgr_ability lock: OK\n[agentfence] ready\n\n## agent_shim (uid 1001, agent_untrusted_t): normal, Attack 1 x2, Attack 3, benign + poisoned inbox, 35 Nm while tainted\n[agent_shim] SCHED_SPORADIC prio 10 budget 2ms/10ms: OK\n{",
+  "target": "QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64",
   "log": "af_e2e_secure.log",
   "log_header": [
-    "# AgentFence end-to-end on QNX 8.0 (QEMU x86_64, KVM), 2026-12-13T06:06:29Z",
+    "# AgentFence end-to-end on QNX 8.0 (QEMU x86_64, KVM), 2026-12-13T11:36:51Z",
     "# image: /home/bagus_ardin/af-vm-af (OPT_POLICY='/home/bagus_ardin/af-policy/agentfence_secure.pol' OPT_SECPOL='secure' )",
-    "# git: 42b5d4f + working tree"
+    "# git: 044bb8a + working tree"
   ]
 }

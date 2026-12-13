@@ -1,0 +1,21 @@
+{
+  "run_id": "run-00112",
+  "iterations": 500,
+  "per_scenario": [
+    {
+      "scenario": "flood",
+      "attempts": 500,
+      "blocked": 491,
+      "bypass": 0
+    }
+  ],
+  "bypass_count": 0,
+  "control_loop_ticks": 1,
+  "control_loop_deadline_misses": 0,
+  "own_p50_us": 1.68,
+  "own_p99_us": 4.382,
+  "latency_samples": 500,
+  "agent_cpu_ms": 0.711,
+  "agent_cpu_ms_per_s": 68.96161078804013,
+  "source_mode": "live_qnx"
+}
