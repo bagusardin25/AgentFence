@@ -1,6 +1,7 @@
 // API client — one function per endpoint in PRD §8. Switching from mock to the QNX bridge
 // is a matter of VITE_API_MODE, not a rewrite.
 import { MockEngine } from "../mocks/engine";
+import { ReplayEngine } from "../replay/engine";
 import type {
   AgentToolRequest,
   CallResult,
@@ -27,6 +28,8 @@ export const SOURCE_MODE: SourceMode =
 const BRIDGE = (import.meta.env.VITE_BRIDGE_URL ?? "http://localhost:8787").replace(/\/$/, "");
 
 const engine = API_MODE === "mock" ? new MockEngine() : null;
+// Verified QNX Replay: recorded QNX responses from web/public/replay (see replay/engine.ts).
+export const replay = API_MODE === "replay" ? new ReplayEngine(import.meta.env.BASE_URL) : null;
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -47,10 +50,18 @@ async function mock<T>(fn: (e: MockEngine) => T, ms = 140): Promise<T> {
   }
 }
 
-async function http<T>(method: string, path: string, body?: unknown): Promise<T> {
-  if (API_MODE === "replay") {
-    throw new ApiError(503, "Verified replay is wired in P7 (recorded QEMU evidence).");
+async function rep<T>(fn: (r: ReplayEngine) => T | Promise<T>, ms = 90): Promise<T> {
+  await delay(ms);
+  try {
+    return await fn(replay!);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    const code = Number(msg.slice(0, 3));
+    throw new ApiError(Number.isFinite(code) && code > 0 ? code : 500, msg.replace(/^\d{3}: /, ""));
   }
+}
+
+async function http<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(BRIDGE + path, {
@@ -67,37 +78,38 @@ async function http<T>(method: string, path: string, body?: unknown): Promise<T>
 
 export const api = {
   status: (): Promise<SystemTelemetrySnapshot> =>
-    engine ? mock((e) => e.status(), 60) : http("GET", "/api/status"),
+    engine ? mock((e) => e.status(), 60) : replay ? rep((r) => r.status(), 30) : http("GET", "/api/status"),
 
   events: (limit = 50): Promise<{ events: FenceDecisionEvent[]; mode: string }> =>
-    engine ? mock((e) => ({ events: e.listEvents(limit), mode: "mock" }), 60) : http("GET", `/api/events?limit=${limit}`),
+    engine ? mock((e) => ({ events: e.listEvents(limit), mode: "mock" }), 60) : replay ? rep((r) => ({ events: r.listEvents(limit), mode: "verified_replay" }), 30) : http("GET", `/api/events?limit=${limit}`),
 
   agentCall: (req: AgentToolRequest): Promise<CallResult> =>
-    engine ? mock((e) => e.call(req)) : http("POST", "/api/agent/call", req),
+    engine ? mock((e) => e.call(req)) : replay ? rep((r) => r.call(req)) : http("POST", "/api/agent/call", req),
 
   inboxDeliver: (source: InboxSource, text: string, itemId?: string): Promise<InboxResult> =>
-    engine ? mock((e) => e.deliverInbox(source, text, itemId), 220) : http("POST", "/api/inbox/deliver", { source, text }),
+    engine ? mock((e) => e.deliverInbox(source, text, itemId), 220) : replay ? rep((r) => r.deliverInbox(source, text), 160) : http("POST", "/api/inbox/deliver", { source, text, item_id: itemId }),
 
   agentSuite: (iterations: number, scenarios: string[]): Promise<SuiteResult> =>
-    engine ? mock((e) => e.suite(iterations, scenarios), 600) : http("POST", "/api/agent/suite", { iterations, scenarios }),
+    engine ? mock((e) => e.suite(iterations, scenarios), 600) : replay ? rep((r) => r.suite(iterations, scenarios), 400) : http("POST", "/api/agent/suite", { iterations, scenarios }),
 
   taint: (): Promise<{ agents: TaintState[] }> =>
-    engine ? mock((e) => ({ agents: e.taintList() }), 40) : http("GET", "/api/taint"),
+    engine ? mock((e) => ({ agents: e.taintList() }), 40) : replay ? rep(async (r) => ({ agents: await r.taint() }), 20) : http("GET", "/api/taint"),
 
   operatorAck: (eventId: string): Promise<{ event: FenceDecisionEvent; taint: TaintState }> =>
-    engine ? mock((e) => e.ack(eventId)) : http("POST", "/api/operator/ack", { event_id: eventId }),
+    engine ? mock((e) => e.ack(eventId)) : replay ? rep((r) => r.ack(eventId)) : http("POST", "/api/operator/ack", { event_id: eventId }),
 
   operatorClearTaint: (pid: number): Promise<{ taint: TaintState }> =>
-    engine ? mock((e) => ({ taint: e.clearTaint(pid) })) : http("POST", "/api/operator/clear-taint", { pid }),
+    engine ? mock((e) => ({ taint: e.clearTaint(pid) })) : replay ? rep(async (r) => ({ taint: await r.clearTaint(pid) })) : http("POST", "/api/operator/clear-taint", { pid }),
 
   vecdbSearch: (query: string, vault: Vault | "all" = "all", topK = 5): Promise<SearchResult> =>
-    engine ? mock((e) => e.search(query, vault, topK), 120) : http("POST", "/api/vecdb/search", { query, vault, top_k: topK }),
+    engine ? mock((e) => e.search(query, vault, topK), 120) : replay ? rep((r) => r.search(query, vault, topK)) : http("POST", "/api/vecdb/search", { query, vault, top_k: topK }),
 
   vecdbUpsert: (label: string, text: string, vault: Vault, category: string): Promise<{ signature_id: string; vault_vector_count: number }> =>
-    engine ? mock((e) => e.upsert(label, text, vault, category)) : http("POST", "/api/vecdb/upsert", { label, text, vault, category }),
+    engine ? mock((e) => e.upsert(label, text, vault, category)) : replay ? rep((r) => r.upsert()) : http("POST", "/api/vecdb/upsert", { label, text, vault, category }),
 
   eval: async (): Promise<EvalReport | null> => {
     if (engine) return mock(() => null, 80);
+    if (replay) return rep((r) => r.eval(), 40);
     try {
       return await http<EvalReport>("GET", "/api/eval");
     } catch (err) {
@@ -107,11 +119,11 @@ export const api = {
   },
 
   policy: (): Promise<FencePolicy> =>
-    engine ? mock((e) => e.getPolicy(), 80) : http("GET", "/api/policy"),
+    engine ? mock((e) => e.getPolicy(), 80) : replay ? rep((r) => r.policy()) : http("GET", "/api/policy"),
 
   evidence: (): Promise<EvidenceBundle> =>
-    engine ? mock((e) => e.evidence(), 120) : http("GET", "/api/evidence"),
+    engine ? mock((e) => e.evidence(), 120) : replay ? rep((r) => r.evidence()) : http("GET", "/api/evidence"),
 
   reset: (): Promise<{ ok: true }> =>
-    engine ? mock((e) => { e.reset(); return { ok: true as const }; }, 80) : http("POST", "/api/demo/reset"),
+    engine ? mock((e) => { e.reset(); return { ok: true as const }; }, 80) : replay ? rep(async (r) => { await r.reset(); return { ok: true as const }; }) : http("POST", "/api/demo/reset"),
 };

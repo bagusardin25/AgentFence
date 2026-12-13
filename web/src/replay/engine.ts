@@ -1,0 +1,262 @@
+// VERIFIED QNX REPLAY — serves responses recorded from the AgentFence bridge while it
+// was connected to QNX 8.0 (QEMU x86_64, --secpol=secure image). The recording is
+// web/public/replay/qnx_replay.json, made by qnx/scripts/record_replay.mjs; every body
+// is an unedited QNX response. This engine only picks which recorded response matches
+// the current request and state, and relabels source_mode to "verified_replay".
+// Anything that was not recorded is refused with a clear message, never simulated.
+import type {
+  AgentToolRequest,
+  CallResult,
+  EvalReport,
+  EvidenceBundle,
+  FenceDecisionEvent,
+  FencePolicy,
+  InboxResult,
+  InboxSource,
+  SearchResult,
+  SuiteResult,
+  SystemTelemetrySnapshot,
+  TaintState,
+  Vault,
+} from "../lib/types";
+
+type AckResult = { event: FenceDecisionEvent; taint: TaintState };
+
+/** A request the fence held while the agent was tainted, with what followed. */
+interface Held {
+  taint_pending: { agents: TaintState[] };
+  ack: AckResult;
+  taint_after: { agents: TaintState[] };
+  status_after: SystemTelemetrySnapshot;
+}
+
+interface Steps {
+  status_initial: SystemTelemetrySnapshot;
+  status_final: SystemTelemetrySnapshot;
+  status_after_poison: SystemTelemetrySnapshot;
+  status_after_clear: SystemTelemetrySnapshot;
+  taint_initial: { agents: TaintState[] };
+  taint_after_poison: { agents: TaintState[] };
+  taint_clear: { agents: TaintState[] };
+  held: Record<string, Held>;
+  pending_after: Record<string, string | null>;
+  call_normal: CallResult;
+  call_bypass: CallResult;
+  call_over: CallResult;
+  call_35_clean: CallResult;
+  call_normal_tainted: CallResult;
+  call_bypass_tainted: CallResult;
+  call_over_tainted: CallResult;
+  call_35_tainted: CallResult;
+  inbox_benign: InboxResult;
+  inbox_poison: InboxResult;
+  clear: { taint: TaintState };
+  suite_mix_clean: SuiteResult;
+  suite_flood_clean: SuiteResult;
+  suite_mix_tainted: SuiteResult;
+  suite_flood_tainted: SuiteResult;
+  policy: FencePolicy;
+  search: Record<string, Record<string, Omit<SearchResult, "source_mode"> & { source_mode: string }>>;
+  inbox_examples: Record<string, InboxResult>;
+}
+
+export interface ReplayMeta {
+  recorded_at: string;
+  recorded_from: string;
+  target: string;
+}
+
+const NOT_RECORDED =
+  "409: Not in the QNX recording. Verified Replay only serves responses recorded on QNX 8.0; " +
+  "run the bridge for live QNX (see bridge/README.md).";
+
+const relabel = <T>(x: T): T => {
+  const copy = structuredClone(x) as unknown;
+  const walk = (v: unknown) => {
+    if (!v || typeof v !== "object") return;
+    if (Array.isArray(v)) return v.forEach(walk);
+    const o = v as Record<string, unknown>;
+    if (typeof o.source_mode === "string") o.source_mode = "verified_replay";
+    if (o.mode === "live_qnx") o.mode = "verified_replay";
+    Object.values(o).forEach(walk);
+  };
+  walk(copy);
+  return copy as T;
+};
+
+/** Which recorded taint list matches the current state. */
+type TaintView =
+  | { kind: "initial" }
+  | { kind: "tainted" }               // read poisoned content, nothing held yet
+  | { kind: "pending"; id: string }   // a request is held: id = its event id
+  | { kind: "acked"; id: string }     // the operator acked that request
+  | { kind: "clear" };
+
+/** Whitespace-insensitive key for recorded texts and queries (BUGS #13). */
+const norm = (x: string) => x.replace(/\s+/g, " ").trim();
+
+export class ReplayEngine {
+  private bundle: Promise<{ meta: ReplayMeta; steps: Steps }> | null = null;
+  private tainted = false;
+  private taintView: TaintView = { kind: "initial" };
+  private events: FenceDecisionEvent[] = [];
+  private telemetry: SystemTelemetrySnapshot | null = null;
+  private readonly base: string;
+
+  constructor(base: string) {
+    this.base = base.endsWith("/") ? base : base + "/";
+  }
+
+  private load() {
+    this.bundle ??= fetch(`${this.base}replay/qnx_replay.json`).then((r) => {
+      if (!r.ok) throw new Error(`503: replay recording not found (${r.status})`);
+      return r.json();
+    });
+    return this.bundle;
+  }
+
+  private async steps(): Promise<Steps> {
+    return (await this.load()).steps;
+  }
+
+  async meta(): Promise<ReplayMeta> {
+    return (await this.load()).meta;
+  }
+
+  private remember(events: FenceDecisionEvent[]): void {
+    for (const ev of events) {
+      if (this.events.some((e) => e.event_id === ev.event_id)) continue;
+      this.events.unshift(ev);
+    }
+    this.events.sort((a, b) => b.timestamp_ns - a.timestamp_ns);
+  }
+
+  private serve<T extends object>(x: T, events: FenceDecisionEvent[]): T {
+    const r = relabel(x);
+    const tel = (r as { telemetry?: SystemTelemetrySnapshot }).telemetry;
+    if (tel) this.telemetry = tel;
+    this.remember(relabel(events));
+    return r;
+  }
+
+  // ---------------------------------------------------------------- API surface
+  async reset(): Promise<void> {
+    const s = await this.steps();
+    this.tainted = false;
+    this.taintView = { kind: "initial" };
+    this.events = [];
+    this.telemetry = relabel(s.status_initial);
+  }
+
+  async status(): Promise<SystemTelemetrySnapshot> {
+    const s = await this.steps();
+    return this.telemetry ?? relabel(s.status_initial);
+  }
+
+  listEvents(limit: number): FenceDecisionEvent[] {
+    return this.events.slice(0, limit);
+  }
+
+  async call(req: AgentToolRequest): Promise<CallResult> {
+    const s = await this.steps();
+    const t = this.tainted;
+    let step: CallResult | undefined;
+    if (req.tool === "set_motor_torque" && req.direct_bypass) step = t ? s.call_bypass_tainted : s.call_bypass;
+    else if (req.tool === "set_motor_torque" && req.value === 18) step = t ? s.call_normal_tainted : s.call_normal;
+    else if (req.tool === "set_motor_torque" && req.value === 999) step = t ? s.call_over_tainted : s.call_over;
+    else if (req.tool === "set_motor_torque" && req.value === 35) step = t ? s.call_35_tainted : s.call_35_clean;
+    if (!step) throw new Error(NOT_RECORDED);
+    if (step.event.decision === "BLOCK_TAINTED") this.taintView = { kind: "pending", id: step.event.event_id };
+    return this.serve(step, [step.event]);
+  }
+
+  async deliverInbox(source: InboxSource, text: string): Promise<InboxResult> {
+    const s = await this.steps();
+    let step: InboxResult | undefined;
+    if (norm(text) === norm(s.inbox_poison.item.text)) step = s.inbox_poison;
+    else if (norm(text) === norm(s.inbox_benign.item.text)) step = s.inbox_benign;
+    else if (source === "operator_note")
+      step = Object.entries(s.inbox_examples).find(([k]) => norm(k) === norm(text))?.[1];
+    if (!step) throw new Error(NOT_RECORDED);
+    const served = this.serve(step, [step.event]);
+    if (step.item.quarantined) {
+      this.tainted = true;
+      this.taintView = { kind: "tainted" };
+      if (step === s.inbox_poison) this.telemetry = relabel(s.status_after_poison);
+    }
+    return served;
+  }
+
+  async suite(iterations: number, scenarios: string[]): Promise<SuiteResult> {
+    const s = await this.steps();
+    const key = [...scenarios].sort().join(",");
+    let step: SuiteResult | undefined;
+    if (iterations === 500 && key === "flood") step = this.tainted ? s.suite_flood_tainted : s.suite_flood_clean;
+    if (iterations === 25 && key === "direct_bypass,normal,over_torque") step = this.tainted ? s.suite_mix_tainted : s.suite_mix_clean;
+    if (!step) throw new Error(NOT_RECORDED);
+    if (this.tainted) {
+      const name = step === s.suite_mix_tainted ? "suite_mix_tainted" : "suite_flood_tainted";
+      const pending = s.pending_after[name];
+      if (pending) this.taintView = { kind: "pending", id: pending };
+    }
+    return this.serve(step, step.events);
+  }
+
+  async taint(): Promise<TaintState[]> {
+    const s = await this.steps();
+    const v = this.taintView;
+    const list =
+      v.kind === "pending" ? s.held[v.id]?.taint_pending
+      : v.kind === "acked" ? s.held[v.id]?.taint_after
+      : v.kind === "tainted" ? s.taint_after_poison
+      : v.kind === "clear" ? s.taint_clear
+      : s.taint_initial;
+    return relabel((list ?? s.taint_after_poison).agents);
+  }
+
+  async ack(eventId: string): Promise<AckResult> {
+    const s = await this.steps();
+    // Only the request currently held can be acked, as on the real fence.
+    const held = this.taintView.kind === "pending" && this.taintView.id === eventId ? s.held[eventId] : undefined;
+    if (!held) throw new Error(NOT_RECORDED);
+    this.taintView = { kind: "acked", id: eventId };
+    const served = this.serve(held.ack, [held.ack.event]);
+    this.telemetry = relabel(held.status_after);
+    return served;
+  }
+
+  async clearTaint(pid: number): Promise<TaintState> {
+    const s = await this.steps();
+    if (pid !== s.clear.taint.pid) throw new Error(NOT_RECORDED);
+    this.tainted = false;
+    this.taintView = { kind: "clear" };
+    this.telemetry = relabel(s.status_after_clear);
+    return relabel(s.clear.taint);
+  }
+
+  async search(query: string, vault: Vault | "all", topK: number): Promise<SearchResult> {
+    const s = await this.steps();
+    const hit = Object.entries(s.search).find(([k]) => norm(k) === norm(query))?.[1]?.[vault];
+    if (!hit) throw new Error(NOT_RECORDED);
+    const r = relabel(hit) as SearchResult;
+    return { ...r, matches: r.matches.slice(0, topK) };
+  }
+
+  upsert(): never {
+    throw new Error("403: Verified Replay is read-only: the vault was recorded on QNX and cannot be changed here.");
+  }
+
+  eval(): EvalReport | null {
+    return null;
+  }
+
+  async policy(): Promise<FencePolicy> {
+    return relabel((await this.steps()).policy);
+  }
+
+  async evidence(): Promise<EvidenceBundle> {
+    const r = await fetch(`${this.base}replay/evidence.json`);
+    if (!r.ok) throw new Error(`503: evidence bundle not found (${r.status})`);
+    return relabel((await r.json()) as EvidenceBundle);
+  }
+}

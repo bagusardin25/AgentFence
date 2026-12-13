@@ -1,7 +1,8 @@
-import { Cpu, Database, FileCheck2, FlaskConical, Radio, ShieldCheck, Terminal } from "lucide-react";
+import { Cpu, Database, FileCheck2, FlaskConical, Radio, ShieldCheck, Terminal, Unplug } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { API_MODE } from "../lib/api";
+import { useSourceMode } from "../lib/useSourceMode";
 import type { Route } from "../lib/useHashRoute";
 import { BackToTop } from "./BackToTop";
 import { ThemeToggle } from "./ThemeToggle";
@@ -23,6 +24,17 @@ function LiveClock() {
 }
 
 function ModeBadge() {
+  const shown = useSourceMode();
+  if (API_MODE === "live" && shown !== "live_qnx")
+    return (
+      <span
+        title={shown === "host_sim" ? "The bridge is connected to the host simulator, not to QNX" : "The local bridge is not reachable"}
+        className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-tint/[0.05] px-2.5 py-1 font-mono text-[10.5px] font-medium text-ink"
+      >
+        {shown === "host_sim" ? <FlaskConical size={12} aria-hidden="true" /> : <Unplug size={12} aria-hidden="true" />}
+        <span>{shown === "host_sim" ? "BRIDGE · HOST SIM (NOT QNX)" : shown === "offline" ? "BRIDGE OFFLINE" : "CONNECTING…"}</span>
+      </span>
+    );
   if (API_MODE === "live")
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-tint/[0.05] px-2.5 py-1 font-mono text-[10.5px] font-medium text-ink">

@@ -5,6 +5,14 @@ import { DECISION_META, describeRequest, TONE_CLASSES } from "../lib/decisions";
 import type { FenceDecisionEvent } from "../lib/types";
 import { cx, DecisionChip, SectionTitle, SourceChip } from "./ui";
 
+const IDENTITY_LABEL = { secpol_type: "type from kernel", uid_map: "role from kernel uid", host_sim: "host sim", simulated: "simulated" } as const;
+const IDENTITY_TITLE = {
+  secpol_type: "The QNX kernel reported this caller's secpol type id",
+  uid_map: "secpol decided which types may connect; the fence maps the kernel-supplied uid to this role",
+  host_sim: "Host simulator: no QNX kernel",
+  simulated: "Browser simulation: no QNX kernel",
+} as const;
+
 function Row({ k, children }: { k: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[92px_minmax(0,1fr)] items-baseline gap-2 border-b border-tint/[0.05] py-2 last:border-0">
@@ -101,12 +109,15 @@ export function EventInspector({
             <Row k="QNX type">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-semibold text-accent">{ev.identity.type_name}</span>
-                <span className="text-[10.5px] text-muted">(id {ev.identity.type_id})</span>
-                {ev.identity.verified_by_kernel ? (
-                  <span className="inline-flex items-center gap-0.5 rounded bg-tint/[0.05] px-1 py-0.5 text-[9.5px] text-ink">
-                    <ShieldCheck size={10} aria-hidden="true" /> kernel
-                  </span>
+                {ev.identity.identity_source === "secpol_type" ? (
+                  <span className="text-[10.5px] text-muted">(id {ev.identity.type_id})</span>
                 ) : null}
+                <span
+                  title={IDENTITY_TITLE[ev.identity.identity_source ?? "simulated"]}
+                  className="inline-flex items-center gap-0.5 rounded bg-tint/[0.05] px-1 py-0.5 text-[9.5px] text-ink"
+                >
+                  <ShieldCheck size={10} aria-hidden="true" /> {IDENTITY_LABEL[ev.identity.identity_source ?? "simulated"]}
+                </span>
               </div>
             </Row>
             <Row k="Priority">

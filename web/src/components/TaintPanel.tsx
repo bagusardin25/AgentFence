@@ -84,7 +84,7 @@ export function TaintPanel({ taint }: { taint: TaintState[] }) {
                 </p>
                 <p className="mt-1.5 text-[11.5px] text-muted">
                   Its commands now wait for a human. Only an operator process ({" "}
-                  <code className="font-mono text-ink-soft">operator_t</code>, checked by QNX) can approve them.
+                  <code className="font-mono text-ink-soft">operator_t</code>, role taken from the kernel-supplied uid) can approve them.
                 </p>
               </div>
             ) : (
