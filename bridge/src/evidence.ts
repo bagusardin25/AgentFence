@@ -11,6 +11,7 @@ import type {
   EvidenceBundle,
   EvidenceFile,
   FenceDecisionEvent,
+  LlmAgentResult,
   RedTeamSummary,
 } from "../../web/src/lib/types.ts";
 
@@ -27,6 +28,8 @@ export const EVIDENCE_FILES: { name: string; description: string }[] = [
   { name: "redteam_report.json", description: "Results of 100+ attack attempts: who called, what was blocked, how long our code took" },
   { name: "eval_report.json", description: "How many new attacks are caught, and how many false alarms" },
   { name: "attack_probes.log", description: "Hostile clients, forked agents, a priority attack on the motor loop and a stalled driver, against the running system (qnx/scripts/attack_probes.sh)" },
+  { name: "llm_agent.json", description: "A real LLM (Ollama qwen2.5:3b, on the host) reads the poisoned ticket 20 times; what it called and what the fence on QNX did (scripts/llm_trials.mjs)" },
+  { name: "llm_agent.log", description: "Every prompt, model digest and raw model reply of those runs, with the fence's decision" },
   { name: "slog2_audit.log", description: "The QNX system log (slog2) for one full demo run" },
 ];
 
@@ -52,6 +55,11 @@ export class EvidenceLog {
 
   event(ev: FenceDecisionEvent): void {
     appendFileSync(join(this.ensureRun(), "events.jsonl"), JSON.stringify(ev) + "\n");
+  }
+
+  /** One real-LLM run: the exact prompt, model digest, raw reply and the fence's answers. */
+  llm(run: LlmAgentResult): void {
+    appendFileSync(join(this.ensureRun(), "llm.jsonl"), JSON.stringify(run) + "\n");
   }
 
   suite(summary: RedTeamSummary): void {

@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import { ChannelError } from "./channel.ts";
 import type { BridgeConfig } from "./config.ts";
 import { evalReport, evidenceBundle } from "./evidence.ts";
+import { runLlmAgent } from "./llm.ts";
 import { Target } from "./target.ts";
 
 const MAX_BODY = 64 * 1024;
@@ -50,6 +51,8 @@ export interface Bridge {
 export async function startBridge(cfg: BridgeConfig): Promise<Bridge> {
   const target = new Target(cfg);
   const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+  // One real-LLM run at a time: its inbox read and its call belong together.
+  let llmBusy = false;
 
   const routes: Record<string, Handler> = {
     "GET /api/health": () => target.health(),
@@ -73,8 +76,14 @@ export async function startBridge(cfg: BridgeConfig): Promise<Bridge> {
     "GET /api/policy": () => target.policy(),
     "GET /api/evidence": () => evidenceBundle(cfg.evidenceDir),
     "POST /api/demo/reset": () => target.reset(),
-    "POST /api/agent/llm": async () => {
-      throw new ChannelError(503, "live LLM mode is not configured (PRD §4 Should)");
+    "POST /api/agent/llm": async (b) => {
+      if (llmBusy) throw new ChannelError(409, "a real-LLM run is already in progress");
+      llmBusy = true;
+      try {
+        return await runLlmAgent(target, cfg.llm, b);
+      } finally {
+        llmBusy = false;
+      }
     },
   };
 

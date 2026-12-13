@@ -10,6 +10,7 @@ import type {
   FenceDecisionEvent,
   FencePolicy,
   InboxResult,
+  LlmAgentResult,
   InboxSource,
   RedTeamSummary,
   SearchResult,
@@ -162,6 +163,11 @@ export class Target {
 
   listEvents(limit: number): { events: FenceDecisionEvent[]; mode: string } {
     return { events: this.events.slice(0, Math.max(0, Math.min(limit, 500))), mode: this.mode };
+  }
+
+  /** Real-LLM runs against QNX are logged with the session's events (evidence/runs). */
+  logLlm(run: LlmAgentResult): void {
+    if (run.source_mode === "live_qnx") this.evidence.llm(run);
   }
 
   hasEvent(id: string): boolean {
