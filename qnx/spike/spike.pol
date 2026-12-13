@@ -1,8 +1,8 @@
-# AgentFence spike policy (sketch — QNX SDP 8.0 security policy language).
-# Syntax follows https://qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/secpol_language.html
-# This file is NOT a complete system policy. During the spike, find out how mkqnximage
-# --policy=<path> combines it with the base image policy and write the answer in
-# evidence/spike.log before /dev/agentfence uses it.
+# AgentFence spike policy — QNX SDP 8.0 security policy language.
+# Syntax: https://qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/secpol_language.html
+# Learned in spike E (13 Dec): a type with no abilities at all cannot even be started
+# (`on -T` -> "Security type invalid"), so every spike type gets the base abilities that
+# secpolgenerate observed it using. Only spike_operator_t may connect to the server.
 
 type spike_server_t;
 type spike_agent_t;
@@ -11,7 +11,22 @@ type spike_operator_t;
 # The spike resource manager may attach its path.
 allow_attach spike_server_t /dev/af_spike;
 
-# The operator type may connect to the server's channel; the agent type has no rule,
-# so the kernel should refuse its connection (default: only channels of type default).
+allow spike_server_t self:ability {
+    nonroot pathspace spawn fork prot_exec pgrp map_fixed rconstraint
+    public_channel runstate_burst prot_write_and_exec untrusted_exec sigev_thread
+};
+
+# The operator type may connect to the server's channel.
 allow spike_operator_t spike_server_t:channel connect;
-allow spike_operator_t self:ability { nonroot channel_connect:spike_server_t };
+allow spike_operator_t self:ability {
+    nonroot spawn fork prot_exec pgrp map_fixed rconstraint public_channel
+    runstate_burst prot_write_and_exec untrusted_exec sigev_thread
+    channel_connect:spike_server_t
+};
+
+# The agent type can run, but has NO rule to connect to spike_server_t:
+# the kernel must refuse its open("/dev/af_spike").
+allow spike_agent_t self:ability {
+    nonroot spawn fork prot_exec pgrp map_fixed rconstraint public_channel
+    runstate_burst prot_write_and_exec untrusted_exec sigev_thread
+};

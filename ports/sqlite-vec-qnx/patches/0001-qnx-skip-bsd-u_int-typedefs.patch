@@ -1,0 +1,13 @@
+--- sqlite-vec.c.orig
++++ sqlite-vec.c
+@@ -61,7 +61,9 @@
+ #define LONGDOUBLE_TYPE long double
+ #endif
+ 
+-#ifndef _WIN32
++/* QNX: <stdint.h> already defines uint8_t/uint16_t/uint64_t and the BSD u_int*_t
++ * names do not exist, so skip these typedefs (ports/sqlite-vec-qnx). */
++#if !defined(_WIN32) && !defined(__QNXNTO__)
+ #ifndef __EMSCRIPTEN__
+ #ifndef __COSMOPOLITAN__
+ #ifndef __wasi__

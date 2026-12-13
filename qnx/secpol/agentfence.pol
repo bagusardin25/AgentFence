@@ -1,0 +1,56 @@
+# qnx/secpol/agentfence.pol — AgentFence types and rules (QNX SDP 8.0 secpol language)
+# https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/secpol_language.html
+#
+# This file holds only AgentFence's own rules. The image policy is this file plus the
+# system rules that secpolgenerate recorded on a develop image (qnx/secpol/generated/),
+# merged by qnx/secpol/make_secure_policy.py, which drops any rule that would let
+# agent_untrusted_t or operator_t reach hwdev_t. Enforced only with --secpol=secure.
+# Spike results: evidence/secpol_proof.log (agent refused with EPERM).
+
+type hwdev_t;            # /dev/hw_motor, /dev/hw_valve + 100 Hz control loop
+type agentfence_t;       # /dev/agentfence, /dev/agentfence/inbox, /dev/agentfence/vecdb
+type agent_untrusted_t;  # agent_shim: the AI agent's tool-calling process (uid 1001)
+type operator_t;         # af_consoled: operator ack, telemetry, vault edits (uid 1002)
+
+# Who may attach which path
+allow_attach hwdev_t /dev/hw_motor;
+allow_attach hwdev_t /dev/hw_valve;
+allow_attach agentfence_t /dev/agentfence;
+allow_attach agentfence_t /dev/agentfence/inbox;
+allow_attach agentfence_t /dev/agentfence/vecdb;
+
+# Who may connect to whose channel
+allow agent_untrusted_t agentfence_t:channel connect;
+allow operator_t agentfence_t:channel connect;
+allow agentfence_t hwdev_t:channel connect;
+
+# Never declare system types (slogger_t, ...) here: a declared type without abilities
+# cannot start, which takes slogger2 down at boot (found 13 Dec). Links to system
+# services are added by make_secure_policy.py, after the generated system rules.
+
+# Base abilities each type needs just to run (spike E: a type without abilities
+# cannot even be started), plus its one permitted channel connection.
+allow hwdev_t self:ability {
+    nonroot pathspace spawn fork prot_exec pgrp map_fixed rconstraint
+    public_channel runstate_burst prot_write_and_exec untrusted_exec sigev_thread
+};
+allow agentfence_t self:ability {
+    nonroot pathspace spawn fork prot_exec pgrp map_fixed rconstraint
+    public_channel runstate_burst prot_write_and_exec untrusted_exec sigev_thread
+    channel_connect:hwdev_t
+};
+allow agent_untrusted_t self:ability {
+    nonroot spawn fork prot_exec pgrp map_fixed rconstraint public_channel
+    runstate_burst prot_write_and_exec untrusted_exec sigev_thread
+    channel_connect:agentfence_t
+};
+allow operator_t self:ability {
+    nonroot spawn fork prot_exec pgrp map_fixed rconstraint public_channel
+    runstate_burst prot_write_and_exec untrusted_exec sigev_thread
+    channel_connect:agentfence_t
+};
+
+# No rule agent_untrusted_t -> hwdev_t and none operator_t -> hwdev_t: the kernel
+# refuses those connections, so open("/dev/hw_motor") from the agent fails with EPERM
+# before the driver receives a single message (Attack 1).
+# Processes are started with their type via `on -u <uid>:<gid> -T <type> <program>`.
