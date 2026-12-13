@@ -66,19 +66,33 @@ static int b_inbox(void *u, const af_inbox_req_t *req, af_inbox_reply_t *out)
     return rc;
 }
 
+/* Sporadic server for the agent (QNX 8.0 sched_param / "Sporadic scheduling"):
+ *   - sched_priority must be above sched_ss_low_priority (both >= 1), budget < period;
+ *   - every time the thread blocks, a replenishment is queued; once sched_ss_max_repl are
+ *     pending it drops to the low priority. An agent blocks on every devctl, so a small
+ *     max_repl (5 before) kept it at the low priority almost all the time and the budget
+ *     limited nothing. QNX allows up to SS_REPL_MAX (USHRT_MAX) pending replenishments.
+ * This is the agent's own choice and an untrusted agent can change it: the control loop
+ * in hw_devices therefore runs above the unprivileged priority range (see hw_devices.c). */
+#define AGENT_SS_MAX_REPL 64
 static void go_sporadic(int prio)
 {
+    if (prio < 2 || prio > 63) {
+        fprintf(stderr, "[agent_shim] --prio %d: must be 2..63 (unprivileged, above its low priority)\n", prio);
+        return;
+    }
     struct sched_param sp;
     memset(&sp, 0, sizeof sp);
     sp.sched_priority = prio;
-    sp.sched_ss_low_priority = prio > 2 ? prio - 4 : 1;
-    sp.sched_ss_max_repl = 5;
+    sp.sched_ss_low_priority = prio > 5 ? prio - 4 : 1;
+    sp.sched_ss_max_repl = AGENT_SS_MAX_REPL;
     sp.sched_ss_repl_period.tv_sec = 0;
     sp.sched_ss_repl_period.tv_nsec = 10L * 1000 * 1000; /* 10 ms period */
     sp.sched_ss_init_budget.tv_sec = 0;
     sp.sched_ss_init_budget.tv_nsec = 2L * 1000 * 1000;  /* 2 ms budget  */
     const int rc = pthread_setschedparam(pthread_self(), SCHED_SPORADIC, &sp);
-    fprintf(stderr, "[agent_shim] SCHED_SPORADIC prio %d budget 2ms/10ms: %s\n", prio, rc == EOK ? "OK" : strerror(rc));
+    fprintf(stderr, "[agent_shim] SCHED_SPORADIC prio %d (low %d), budget 2 ms per 10 ms, max_repl %d: %s\n",
+            prio, sp.sched_ss_low_priority, AGENT_SS_MAX_REPL, rc == EOK ? "OK" : strerror(rc));
 }
 
 int main(int argc, char **argv)

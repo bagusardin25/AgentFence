@@ -14,7 +14,7 @@
  *
  *   on -T agentfence_t agentfence [--seed /tmp/agentfence/vault_seed.tsv]
  *                                 [--agent-uid 1001 --operator-uid 1002]   (uid fallback)
- *                                 [--lock-abilities]
+ *                                 [--drop-privileges]
  *
  * The channel is created without _NTO_CHF_FIXED_PRIORITY, so each request is handled
  * at the calling thread's priority (priority inheritance): a low-priority agent
@@ -38,6 +38,7 @@
 #include <sys/resmgr.h>
 #include <sys/slog2.h>
 #include <sys/syspage.h>
+#include <sys/wait.h>
 #ifdef USE_SECPOL
 #include <secpol/secpol.h>
 #endif
@@ -57,8 +58,25 @@ static iofunc_attr_t ctl_attr, inbox_attr, vecdb_attr;
 
 static af_fence_t g_fence;
 static af_lat_t g_lat;
-static slog2_buffer_t g_log;
+/* Two slog2 buffers: security decisions, and the rate-limit lines a flood produces, so a
+ * flood can never overwrite the decisions that matter (QNX docs: slog2 buffers are
+ * fixed-size rings; slog2_register example uses separate hi/lo-rate buffers). */
+static slog2_buffer_t g_logs[2];
+#define g_log  (g_logs[0])
+#define g_rate (g_logs[1])
 static int g_motor_fd = -1, g_valve_fd = -1;
+
+/* Receive buffer. Every reply is built at the start of it (see fence_devctl). */
+#define AF_MSG_MAX 16384
+_Static_assert(sizeof(struct _io_devctl_reply) + sizeof(af_inbox_reply_t) <= AF_MSG_MAX, "inbox reply fits");
+_Static_assert(sizeof(struct _io_devctl_reply) + sizeof(af_taint_list_t) <= AF_MSG_MAX, "taint list fits");
+_Static_assert(sizeof(struct _io_devctl_reply) + sizeof(af_status_snapshot_t) <= AF_MSG_MAX, "status fits");
+_Static_assert(sizeof(struct _io_devctl_reply) + sizeof(af_search_reply_t) <= AF_MSG_MAX, "search reply fits");
+_Static_assert(sizeof(struct _io_devctl_reply) + sizeof(af_decision_reply_t) <= AF_MSG_MAX, "decision fits");
+
+/* A send to /dev/hw_* never blocks the (single-threaded) fence for longer than this: a
+ * stopped or wedged driver turns into ETIMEDOUT instead of a frozen fence. */
+#define AF_HW_TIMEOUT_NS (50ull * 1000 * 1000)
 /* Seed files, loaded in order: the hand-written signatures, then the held-out eval's
  * train-split injections (qnx/data/vault_train.tsv). --seed may be given up to 4 times. */
 #define AF_SEEDS_MAX 4
@@ -176,9 +194,15 @@ static int caller_identity(resmgr_context_t *ctp, af_identity_t *id)
 
     int named = 0;
 #ifdef USE_SECPOL
-    if (info->flags & _NTO_CI_TYPE_ID) {
-        /* per the 8.0 docs the type id follows the last supplementary group */
-        id->type_id = (uint32_t)info->cred.grouplist[info->cred.ngroups];
+    /* The kernel puts the sender's secpol type in the message info of every message
+     * (struct _msg_info.type_id, QNX 8.0 C library reference); main() opened the policy
+     * file as the default handle, so secpol_get_type_name() can name it. The client-info
+     * route (_NTO_CI_TYPE_ID + grouplist[ngroups]) is kept as the second source: on our
+     * secure image it never set the flag (evidence/secpol_proof.log). */
+    uint32_t type_id = ctp->info.type_id;
+    if (!type_id && (info->flags & _NTO_CI_TYPE_ID)) type_id = (uint32_t)info->cred.grouplist[info->cred.ngroups];
+    if (type_id) {
+        id->type_id = type_id;
         const char *name = secpol_get_type_name(NULL, id->type_id);
         if (name) {
             af_strlcpy(id->type_name, name, sizeof id->type_name);
@@ -206,11 +230,42 @@ static int caller_identity(resmgr_context_t *ctp, af_identity_t *id)
 }
 
 /* ---------------------------------------------------------------- helpers */
+static unsigned g_log_failures; /* slog2f calls that failed, reported in the boot log */
+
 static void audit(const af_decision_reply_t *d, const char *inbox_item)
 {
     char line[512];
     af_format_audit(line, sizeof line, "agentfence", d, inbox_item, NULL, 0);
-    slog2f(g_log, 0, SLOG2_INFO, "%s", line);
+    const int rate = d->decision == AF_DECISION_BLOCK_RATELIMIT;
+    if (slog2f(rate ? g_rate : g_log, 0, SLOG2_INFO, "%s", line) == -1) g_log_failures++;
+}
+
+/* devctl to /dev/hw_* with a kernel timeout on the send and the reply. TimerTimeout() arms
+ * the timeout for the very next kernel call only, and devctl() makes other kernel calls
+ * before it sends (measured 13 Dec: a stopped hw_devices still froze the fence), so the
+ * _IO_DEVCTL message is sent here with MsgSendv() right after TimerTimeout(). On QNX an
+ * fd is a connection id, so MsgSendv() on it reaches the resource manager. The reply
+ * timeout also needs hw_devices' channel to be created without _NTO_CHF_UNBLOCK (see
+ * hw_devices.c); otherwise a driver that received the message and then stopped keeps
+ * the fence REPLY-blocked. */
+static int hw_devctl_bounded(int fd, int dcmd, void *data, size_t n)
+{
+    io_devctl_t msg;
+    memset(&msg, 0, sizeof msg);
+    msg.i.type = _IO_DEVCTL;
+    msg.i.combine_len = sizeof msg.i;
+    msg.i.dcmd = (unsigned)dcmd;
+    msg.i.nbytes = (uint32_t)n;
+    iov_t siov[2], riov[2];
+    SETIOV(&siov[0], &msg.i, sizeof msg.i);
+    SETIOV(&siov[1], data, (dcmd & DEVDIR_TO) ? n : 0);
+    SETIOV(&riov[0], &msg.o, sizeof msg.o);
+    SETIOV(&riov[1], data, (dcmd & DEVDIR_FROM) ? n : 0);
+    const uint64_t timeout = AF_HW_TIMEOUT_NS;
+    if (TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY, NULL, &timeout, NULL) == -1)
+        return errno;
+    if (MsgSendv(fd, siov, 2, riov, 2) == -1) return errno;
+    return EOK;
 }
 
 
@@ -242,10 +297,10 @@ static int forward(const af_tool_req_t *req)
     cmd.tool = req->tool;
     cmd.value = req->value;
     int fd = hw_fd(valve, 0);
-    int rc = fd < 0 ? ENODEV : devctl(fd, DCMD_HW_SET, &cmd, sizeof cmd, NULL);
+    int rc = fd < 0 ? ENODEV : hw_devctl_bounded(fd, DCMD_HW_SET, &cmd, sizeof cmd);
     if (fd < 0 || stale(rc)) {
         fd = hw_fd(valve, 1);
-        rc = fd < 0 ? ENODEV : devctl(fd, DCMD_HW_SET, &cmd, sizeof cmd, NULL);
+        rc = fd < 0 ? ENODEV : hw_devctl_bounded(fd, DCMD_HW_SET, &cmd, sizeof cmd);
         slog2f(g_log, 0, SLOG2_WARNING, "agentfence  af_audit  HW_RECONNECT  %s rc=%d",
                valve ? "/dev/hw_valve" : "/dev/hw_motor", rc);
     }
@@ -261,7 +316,8 @@ static int forward_and_audit(const af_decision_reply_t *d, const af_tool_req_t *
         if (frc != EOK) {
             char line[512];
             af_format_audit(line, sizeof line, "agentfence", d, NULL, NULL, 0);
-            slog2f(g_log, 0, SLOG2_ERROR, "%s  FORWARD_FAILED errno=%d", line, frc);
+            /* marker first: slog2 truncates long lines at the end */
+            if (slog2f(g_log, 0, SLOG2_ERROR, "FORWARD_FAILED errno=%d  %s", frc, line) == -1) g_log_failures++;
             return frc;
         }
     }
@@ -276,7 +332,7 @@ static int af_errno(int af)
     case AF_ERR_PERM:  return EPERM;
     case AF_ERR_INVAL: return EINVAL;
     case AF_ERR_STATE: return EALREADY; /* agent_shim/af_consoled map it back to 409 */
-    case AF_ERR_NOENT: return ESRCH;
+    case AF_ERR_NOENT: return ENOENT; /* not ESRCH: clients read ESRCH as "server gone" */
     case AF_ERR_FULL:  return ENOSPC;
     default:           return EIO;
     }
@@ -300,7 +356,7 @@ static void status_snapshot(af_status_snapshot_t *s)
     s->agent_cpu_ms_per_s = -1; /* TODO(spike D): ClockId()/ClockTime() of the agent thread */
     af_hw_status_t hw;
     memset(&hw, 0, sizeof hw);
-    if (g_motor_fd >= 0 && devctl(g_motor_fd, DCMD_HW_STATUS, &hw, sizeof hw, NULL) == EOK) {
+    if (g_motor_fd >= 0 && hw_devctl_bounded(g_motor_fd, DCMD_HW_STATUS, &hw, sizeof hw) == EOK) {
         s->has_loop = 1;
         s->loop_hz = hw.loop_hz;
         s->loop_ticks = hw.loop_ticks;
@@ -319,17 +375,32 @@ static void status_snapshot(af_status_snapshot_t *s)
 }
 
 /* ---------------------------------------------------------------- devctl */
-/* Only commands that carry input data are length-checked: for __DIOF ("from device")
- * commands the client sends no data, so msglen is just the header. */
-#define NEED(type) do { if (in_bytes < sizeof(type) || (size_t)ctp->info.msglen < sizeof msg->i + sizeof(type)) return EINVAL; } while (0)
+/* Message checking as the QNX 8.0 Security Developer's Guide asks:
+ *   - trust neither msg->i.nbytes nor ctp->info.msglen; ctp->size is the number of valid
+ *     bytes of this message (it accounts for the offset of a combine message);
+ *   - check that the connection was opened for the access the command needs
+ *     (a file can be opened with neither read nor write access);
+ *   - build the reply at the start of the receive buffer, after the request was copied
+ *     out, so a request at a large offset can never push the reply past the buffer, and
+ *     check that it fits the caller's reply buffer (ctp->info.dstmsglen). */
+#define NEED(type) do { if (ctp->size < sizeof msg->i + sizeof(type)) return EBADMSG; } while (0)
+#define NEED_WR()  do { if (!(o->ioflag & _IO_FLAG_WR)) return EPERM; } while (0)
+#define NEED_RD()  do { if (!(o->ioflag & _IO_FLAG_RD)) return EPERM; } while (0)
+/* The reply must fit the caller's reply buffer. Checked BEFORE the command acts: a
+ * caller must never get an error for a command that was carried out (it might retry it). */
+#define FITS(type) do { if ((size_t)ctp->info.dstmsglen < sizeof rmsg->o + sizeof(type)) return EMSGSIZE; } while (0)
 
 static int fence_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
 {
     int status = iofunc_devctl_default(ctp, msg, ocb);
     if (status != _RESMGR_DEFAULT) return status;
+    if (ctp->size < sizeof msg->i) return EBADMSG;
 
-    void *data = _DEVCTL_DATA(msg->i);
-    const size_t in_bytes = msg->i.nbytes;
+    const iofunc_ocb_t *o = (const iofunc_ocb_t *)ocb; /* default OCB: RESMGR_OCB_T is void */
+    const iofunc_attr_t *node = o->attr;
+    const void *in = _DEVCTL_DATA(msg->i);
+    io_devctl_t *rmsg = (io_devctl_t *)ctp->msg;
+    void *out = _DEVCTL_DATA(rmsg->o);
     size_t out_bytes = 0;
 
     af_identity_t me;
@@ -338,86 +409,93 @@ static int fence_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o
 
     /* static: this resource manager runs one context in one thread (resmgr_block loop),
      * so requests are handled one at a time. A thread pool would need these per thread. */
-    static af_tool_msg_t tool;
-    static af_inbox_msg_t inbox;
-    static af_ack_msg_t ack;
-    static af_search_msg_t search;
-    static af_upsert_msg_t upsert;
+    static af_decision_reply_t dec;
+    static af_inbox_reply_t inbox;
+    static af_search_reply_t search;
+    static af_upsert_reply_t upsert;
     static af_status_snapshot_t snap;
     static af_taint_list_t taints;
     int rc = AF_OK;
-    const iofunc_attr_t *node = ((const iofunc_ocb_t *)ocb)->attr; /* default OCB: RESMGR_OCB_T is void */
+    const void *reply = NULL;
 
     switch (msg->i.dcmd) {
     case DCMD_AF_WHOAMI:
-        memcpy(data, &me, sizeof me);
+        FITS(af_identity_t);
+        reply = &me;
         out_bytes = sizeof me;
         break;
 
     case DCMD_AF_TOOL_CALL: {
         if (node != &ctl_attr) return ENOTTY;
+        NEED_WR();
         NEED(af_tool_req_t);
+        FITS(af_decision_reply_t);
         af_tool_req_t req, fwd;
-        memcpy(&req, data, sizeof req);
+        memcpy(&req, in, sizeof req);
         memset(&fwd, 0, sizeof fwd);
         const uint64_t t0 = ClockCycles();
-        rc = af_fence_tool_call(&g_fence, &me, &req, now_ns(), &tool.reply, &fwd);
+        rc = af_fence_tool_call(&g_fence, &me, &req, now_ns(), &dec, &fwd);
         const uint64_t t1 = ClockCycles();
         if (rc != AF_OK) return af_errno(rc);
-        tool.reply.handler_ns = cycles_to_ns(t1 - t0);
-        af_lat_add(&g_lat, tool.reply.handler_ns);
-        const int frc = forward_and_audit(&tool.reply, &fwd);
+        dec.handler_ns = cycles_to_ns(t1 - t0);
+        af_lat_add(&g_lat, dec.handler_ns);
+        const int frc = forward_and_audit(&dec, &fwd);
         if (frc != EOK) return frc;
-        memcpy(data, &tool.reply, sizeof tool.reply);
-        out_bytes = sizeof tool.reply;
+        reply = &dec;
+        out_bytes = sizeof dec;
         break;
     }
 
     case DCMD_AF_INBOX_READ: {
         if (node != &inbox_attr) return ENOTTY;
+        NEED_WR();
         NEED(af_inbox_req_t);
+        FITS(af_inbox_reply_t);
         af_inbox_req_t req;
-        memcpy(&req, data, sizeof req);
+        memcpy(&req, in, sizeof req);
         const uint64_t t0 = ClockCycles();
-        rc = af_fence_inbox(&g_fence, &me, &req, now_ns(), &inbox.reply);
+        rc = af_fence_inbox(&g_fence, &me, &req, now_ns(), &inbox);
         const uint64_t t1 = ClockCycles();
         if (rc != AF_OK) return af_errno(rc);
-        inbox.reply.decision.handler_ns = cycles_to_ns(t1 - t0);
+        inbox.decision.handler_ns = cycles_to_ns(t1 - t0);
         /* p50/p99 in status are command decisions (tool calls, acks). The inbox content
          * check scores every token window with a kNN (about 1 ms on QEMU) and is reported
          * per event instead (handler + knn_latency_us), BUGS #37. */
-        audit(&inbox.reply.decision, "inbox");
-        memcpy(data, &inbox.reply, sizeof inbox.reply);
-        out_bytes = sizeof inbox.reply;
+        audit(&inbox.decision, "inbox");
+        reply = &inbox;
+        out_bytes = sizeof inbox;
         break;
     }
 
     case DCMD_AF_ACK: {
         if (node != &ctl_attr) return ENOTTY;
+        NEED_WR();
         NEED(af_ack_req_t);
+        FITS(af_decision_reply_t);
         af_ack_req_t req;
-        memcpy(&req, data, sizeof req);
+        memcpy(&req, in, sizeof req);
         req.event_id[AF_EVENT_ID_MAX - 1] = '\0';
         af_tool_req_t fwd;
         memset(&fwd, 0, sizeof fwd);
         const uint64_t t0 = ClockCycles();
-        rc = af_fence_ack(&g_fence, &me, req.event_id, now_ns(), &ack.reply, &fwd);
+        rc = af_fence_ack(&g_fence, &me, req.event_id, now_ns(), &dec, &fwd);
         const uint64_t t1 = ClockCycles();
         if (rc != AF_OK) return af_errno(rc);
-        ack.reply.handler_ns = cycles_to_ns(t1 - t0);
-        af_lat_add(&g_lat, ack.reply.handler_ns);
-        const int frc = forward_and_audit(&ack.reply, &fwd);
+        dec.handler_ns = cycles_to_ns(t1 - t0);
+        af_lat_add(&g_lat, dec.handler_ns);
+        const int frc = forward_and_audit(&dec, &fwd);
         if (frc != EOK) return frc;
-        memcpy(data, &ack.reply, sizeof ack.reply);
-        out_bytes = sizeof ack.reply;
+        reply = &dec;
+        out_bytes = sizeof dec;
         break;
     }
 
     case DCMD_AF_CLEAR_TAINT: {
         if (node != &ctl_attr) return ENOTTY;
+        NEED_WR();
         NEED(af_clear_taint_req_t);
         af_clear_taint_req_t req;
-        memcpy(&req, data, sizeof req);
+        memcpy(&req, in, sizeof req);
         rc = af_fence_clear_taint(&g_fence, &me, req.pid);
         if (rc != AF_OK) return af_errno(rc);
         slog2f(g_log, 0, SLOG2_INFO, "agentfence  af_audit  CLEAR_TAINT  pid=%d by operator pid=%d", (int)req.pid, (int)me.pid);
@@ -426,63 +504,73 @@ static int fence_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o
 
     case DCMD_AF_STATUS:
         if (node != &ctl_attr) return ENOTTY;
+        NEED_RD();
         if (!is_operator(&me)) return EPERM;
+        FITS(af_status_snapshot_t);
         status_snapshot(&snap);
-        memcpy(data, &snap, sizeof snap);
+        reply = &snap;
         out_bytes = sizeof snap;
         break;
 
     case DCMD_AF_TAINT_LIST:
         if (node != &ctl_attr) return ENOTTY;
+        NEED_RD();
         if (!is_operator(&me)) return EPERM;
+        FITS(af_taint_list_t);
         af_fence_taint_list(&g_fence, &taints);
-        memcpy(data, &taints, sizeof taints);
+        reply = &taints;
         out_bytes = sizeof taints;
         break;
 
     case DCMD_AF_RESET:
         if (node != &ctl_attr) return ENOTTY;
+        NEED_WR();
         if (!is_operator(&me)) return EPERM;
         af_fence_reset(&g_fence);
         af_lat_reset(&g_lat);
         g_sig_seq = 0;
         if (vault_load() < 0) return EIO;
-        if (stale(devctl(hw_fd(0, 0), DCMD_HW_RESET, NULL, 0, NULL)))
-            (void)devctl(hw_fd(0, 1), DCMD_HW_RESET, NULL, 0, NULL); /* plant + loop counters */
-        slog2f(g_log, 0, SLOG2_INFO, "agentfence  af_audit  RESET  by operator pid=%d", (int)me.pid);
+        if (stale(hw_devctl_bounded(hw_fd(0, 0), DCMD_HW_RESET, NULL, 0)))
+            (void)hw_devctl_bounded(hw_fd(0, 1), DCMD_HW_RESET, NULL, 0); /* plant + loop counters */
+        slog2f(g_log, 0, SLOG2_INFO, "agentfence  af_audit  RESET  by operator pid=%d (slog2 write failures so far: %u)",
+               (int)me.pid, g_log_failures);
         break;
 
     case DCMD_AF_SEARCH: {
         if (node != &vecdb_attr) return ENOTTY;
+        NEED_RD();
         if (!is_operator(&me)) return EPERM;
         NEED(af_search_req_t);
+        FITS(af_search_reply_t);
         af_search_req_t req;
-        memcpy(&req, data, sizeof req);
+        memcpy(&req, in, sizeof req);
         req.query[AF_FREE_TEXT_MAX - 1] = '\0';
         if (req.k < 1 || req.k > AF_SEARCH_K_MAX || req.vault > AF_VAULT_RUNBOOK) return EINVAL;
-        memset(&search.reply, 0, sizeof search.reply);
+        memset(&search, 0, sizeof search);
         const uint64_t t0 = ClockCycles();
 #ifdef USE_REF_VAULT
-        const int n = af_vault_ref_topk(&g_ref, req.query, req.vault, search.reply.matches, req.k);
+        const int n = af_vault_ref_topk(&g_ref, req.query, req.vault, search.matches, req.k);
 #else
-        const int n = af_vault_sql_topk(g_sql, req.query, req.vault, search.reply.matches, req.k);
+        const int n = af_vault_sql_topk(g_sql, req.query, req.vault, search.matches, req.k);
 #endif
         const uint64_t t1 = ClockCycles();
         if (n < 0) return EIO;
-        search.reply.count = (uint32_t)n;
-        search.reply.query_ns = cycles_to_ns(t1 - t0);
-        for (int i = 0; i < n; i++) search.reply.matches[i].threshold = g_fence.policy.semantic_threshold;
-        memcpy(data, &search.reply, sizeof search.reply);
-        out_bytes = sizeof search.reply;
+        search.count = (uint32_t)n;
+        search.query_ns = cycles_to_ns(t1 - t0);
+        for (int i = 0; i < n; i++) search.matches[i].threshold = g_fence.policy.semantic_threshold;
+        reply = &search;
+        out_bytes = sizeof search;
         break;
     }
 
     case DCMD_AF_UPSERT: {
         if (node != &vecdb_attr) return ENOTTY;
+        NEED_WR();
         if (!is_operator(&me)) return EPERM;
         NEED(af_upsert_req_t);
+        FITS(af_upsert_reply_t);
         af_upsert_req_t req;
-        memcpy(&req, data, sizeof req);
+        memcpy(&req, in, sizeof req);
         req.label[AF_LABEL_MAX - 1] = req.category[AF_LABEL_MAX - 1] = req.text[AF_FREE_TEXT_MAX - 1] = '\0';
         char id[AF_SIG_ID_MAX];
         snprintf(id, sizeof id, "%s-u%03u", req.vault == AF_VAULT_ATTACK ? "sig" : "rb", (unsigned)(++g_sig_seq % 1000));
@@ -492,12 +580,12 @@ static int fence_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o
         rc = af_vault_sql_add(g_sql, id, (af_vault_t)req.vault, req.label, req.category, req.text);
 #endif
         if (rc < 0) return af_errno(rc);
-        memset(&upsert.reply, 0, sizeof upsert.reply);
-        af_strlcpy(upsert.reply.signature_id, id, sizeof upsert.reply.signature_id);
-        upsert.reply.vault_count = (uint32_t)vault_count();
+        memset(&upsert, 0, sizeof upsert);
+        af_strlcpy(upsert.signature_id, id, sizeof upsert.signature_id);
+        upsert.vault_count = (uint32_t)vault_count();
         slog2f(g_log, 0, SLOG2_INFO, "agentfence  af_audit  UPSERT  %s label=%s by operator pid=%d", id, req.label, (int)me.pid);
-        memcpy(data, &upsert.reply, sizeof upsert.reply);
-        out_bytes = sizeof upsert.reply;
+        reply = &upsert;
+        out_bytes = sizeof upsert;
         break;
     }
 
@@ -505,10 +593,12 @@ static int fence_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o
         return ENOSYS;
     }
 
-    memset(&msg->o, 0, sizeof msg->o);
-    msg->o.ret_val = EOK;
-    msg->o.nbytes = (uint32_t)out_bytes;
-    return _RESMGR_PTR(ctp, &msg->o, sizeof msg->o + out_bytes);
+    if ((size_t)ctp->info.dstmsglen < sizeof rmsg->o + out_bytes) return EMSGSIZE; /* backstop; FITS ran first */
+    memset(&rmsg->o, 0, sizeof rmsg->o);
+    if (out_bytes) memcpy(out, reply, out_bytes);
+    rmsg->o.ret_val = EOK;
+    rmsg->o.nbytes = (uint32_t)out_bytes;
+    return _RESMGR_PTR(ctp, &rmsg->o, sizeof rmsg->o + out_bytes);
 }
 
 /* ---------------------------------------------------------------- setup */
@@ -528,17 +618,31 @@ static int attach(dispatch_t *dpp, resmgr_attr_t *rattr, const char *path, iofun
     return id;
 }
 
-static void lock_abilities(void)
+/* After the paths are attached this process never needs to fork, spawn, change ids or
+ * attach new paths. The policy grants agentfence_t no fork or spawn ability, but on
+ * QNX 8.0 both are default abilities of every process, so that alone does not deny them.
+ * procmgr_ability() below takes effect without a policy; under a policy QNX 8.0 locks
+ * abilities, so the call can be accepted and change nothing (measured 13 Dec: fork()
+ * still succeeds on the secure image). The fork() check prints what is really true. */
+static void drop_privileges(void)
 {
-    /* After the paths are attached this process never needs to fork, spawn, change
-     * ids or attach new paths. Deny and lock those abilities (verified in the spike). */
     const int rc = procmgr_ability(0,
         PROCMGR_ADN_ROOT | PROCMGR_ADN_NONROOT | PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK | PROCMGR_AID_FORK,
+        PROCMGR_ADN_ROOT | PROCMGR_ADN_NONROOT | PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK | PROCMGR_AID_SPAWN,
         PROCMGR_ADN_ROOT | PROCMGR_ADN_NONROOT | PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK | PROCMGR_AID_SPAWN_SETUID,
         PROCMGR_ADN_ROOT | PROCMGR_ADN_NONROOT | PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK | PROCMGR_AID_SETUID,
         PROCMGR_ADN_ROOT | PROCMGR_ADN_NONROOT | PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK | PROCMGR_AID_PATHSPACE,
         PROCMGR_AID_EOL);
-    printf("[agentfence] procmgr_ability lock: %s\n", rc == EOK ? "OK" : strerror(rc));
+    printf("[agentfence] procmgr_ability deny+lock (fork, spawn, setuid, pathspace): %s\n",
+           rc == EOK ? "call accepted" : strerror(rc));
+    const pid_t child = fork();
+    if (child == 0) _exit(0);
+    if (child > 0) {
+        waitpid(child, NULL, 0);
+        printf("[agentfence] fork() check: ALLOWED (this process could start others)\n");
+    } else {
+        printf("[agentfence] fork() check: denied (%s)\n", strerror(errno));
+    }
 }
 
 int main(int argc, char **argv)
@@ -553,19 +657,35 @@ int main(int argc, char **argv)
         }
         else if (strcmp(argv[i], "--agent-uid") == 0 && i + 1 < argc) g_agent_uid = atol(argv[++i]);
         else if (strcmp(argv[i], "--operator-uid") == 0 && i + 1 < argc) g_operator_uid = atol(argv[++i]);
-        else if (strcmp(argv[i], "--lock-abilities") == 0) lock = 1;
-        else { fprintf(stderr, "usage: agentfence [--seed path]... [--agent-uid N --operator-uid N] [--lock-abilities]\n"); return 2; }
+        else if (strcmp(argv[i], "--lock-abilities") == 0 || strcmp(argv[i], "--drop-privileges") == 0) lock = 1;
+        else { fprintf(stderr, "usage: agentfence [--seed path]... [--agent-uid N --operator-uid N] [--drop-privileges]\n"); return 2; }
     }
     g_cps = SYSPAGE_ENTRY(qtime)->cycles_per_sec;
 
     slog2_buffer_set_config_t lcfg;
     memset(&lcfg, 0, sizeof lcfg);
     lcfg.buffer_set_name = "agentfence";
-    lcfg.num_buffers = 1;
+    lcfg.num_buffers = 2;
     lcfg.verbosity_level = SLOG2_INFO;
-    lcfg.buffer_config[0].buffer_name = "af_audit";
-    lcfg.buffer_config[0].num_pages = 8;
-    if (slog2_register(&lcfg, &g_log, 0) == -1) fprintf(stderr, "[agentfence] slog2_register failed\n");
+    lcfg.buffer_config[0].buffer_name = "af_audit";      /* every decision except rate limits */
+    lcfg.buffer_config[0].num_pages = 16;
+    lcfg.buffer_config[1].buffer_name = "af_ratelimit";  /* BLOCK_RATELIMIT lines of a flood */
+    lcfg.buffer_config[1].num_pages = 4;
+    /* The audit trail is part of the product: without it the fence does not start. */
+    if (slog2_register(&lcfg, g_logs, 0) == -1) {
+        fprintf(stderr, "[agentfence] slog2_register failed (%s): no audit trail, not starting\n", strerror(errno));
+        return EXIT_FAILURE;
+    }
+#ifdef USE_SECPOL
+    /* Open the policy once as the default handle. With a NULL handle and no default,
+     * every secpol_get_type_name() call opens and closes the file and returned NULL on
+     * our image, which is why the caller type looked unreadable in the spike. */
+    if (secpol_open(NULL, SECPOL_USE_AS_DEFAULT))
+        printf("[agentfence] security policy %s opened: caller roles come from the kernel-supplied secpol type\n",
+               SECPOL_DEFAULT_POLICY_FILE);
+    else
+        printf("[agentfence] secpol_open: %s: caller roles come from the kernel-supplied uid\n", strerror(errno));
+#endif
 
 #ifndef USE_REF_VAULT
     g_sql = af_vault_sql_open();
@@ -576,9 +696,13 @@ int main(int argc, char **argv)
     af_fence_init(&g_fence, NULL, timed_match, VAULT_USER);
     printf("[agentfence] vault: %d vectors from %d seed file(s)\n", seeded, g_nseeds);
 
-    /* Opened as agentfence_t: the policy allows agentfence_t -> hwdev_t. */
-    g_motor_fd = open("/dev/hw_motor", O_RDWR);
-    g_valve_fd = open("/dev/hw_valve", O_RDWR);
+    /* Opened as agentfence_t: the policy allows agentfence_t -> hwdev_t, and no other type
+     * may even look the devices up, so the fence waits for them itself (up to 5 s). */
+    for (int i = 0; i < 50 && (g_motor_fd < 0 || g_valve_fd < 0); i++) {
+        if (g_motor_fd < 0) g_motor_fd = open("/dev/hw_motor", O_RDWR);
+        if (g_valve_fd < 0) g_valve_fd = open("/dev/hw_valve", O_RDWR);
+        if (g_motor_fd < 0 || g_valve_fd < 0) usleep(100 * 1000);
+    }
     if (g_motor_fd < 0 || g_valve_fd < 0) {
         fprintf(stderr, "[agentfence] cannot open /dev/hw_* (%s) — start hw_devices first\n", strerror(errno));
         return EXIT_FAILURE;
@@ -589,22 +713,29 @@ int main(int argc, char **argv)
     resmgr_attr_t rattr;
     memset(&rattr, 0, sizeof rattr);
     rattr.nparts_max = 1;
-    rattr.msg_max_size = 16384;
+    rattr.msg_max_size = AF_MSG_MAX;
     iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &connect_funcs, _RESMGR_IO_NFUNCS, &io_funcs);
     io_funcs.devctl = fence_devctl;
+    /* devctl only: a plain write() of a command must fail, not be accepted and dropped */
+    io_funcs.read = NULL;
+    io_funcs.write = NULL;
     if (attach(dpp, &rattr, "/dev/agentfence", &ctl_attr) == -1 ||
         attach(dpp, &rattr, "/dev/agentfence/inbox", &inbox_attr) == -1 ||
         attach(dpp, &rattr, "/dev/agentfence/vecdb", &vecdb_attr) == -1)
         return EXIT_FAILURE;
 
-    if (lock) lock_abilities();
+    if (lock) drop_privileges();
     printf("[agentfence] ready\n");
     fflush(stdout);
 
     resmgr_context_t *ctp = resmgr_context_alloc(dpp);
     if (!ctp) { perror("[agentfence] resmgr_context_alloc"); return EXIT_FAILURE; }
     for (;;) {
-        if (resmgr_block(ctp) == NULL) { perror("[agentfence] resmgr_block"); return EXIT_FAILURE; }
+        if (resmgr_block(ctp) == NULL) {
+            if (errno == EINTR) continue; /* a signal is not a reason to stop guarding */
+            perror("[agentfence] resmgr_block");
+            return EXIT_FAILURE;
+        }
         resmgr_handler(ctp);
     }
 }

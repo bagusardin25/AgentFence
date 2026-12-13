@@ -237,7 +237,7 @@ export class MockEngine {
     this.refill();
     if (this.tokens < 1) {
       return this.emit("BLOCK_RATELIMIT", 3, AGENT,
-        `Token bucket empty (${this.policy.rate_limit_rps} req/s, burst ${BURST}) for pid ${AGENT.pid}.`,
+        `Token bucket empty (${this.policy.rate_limit_rps} req/s, burst ${BURST}) for uid ${AGENT.uid} (pid ${AGENT.pid}).`,
         { request: req });
     }
     this.tokens -= 1;
@@ -338,12 +338,12 @@ export class MockEngine {
     this.refill();
     if (this.tokens < 1)
       return done(this.emit("BLOCK_RATELIMIT", 3, OPERATOR,
-        `Operator ack does not lift the rate limit: token bucket empty for pid ${AGENT.pid}.`, { request: req }));
+        `Operator ack does not lift the rate limit: token bucket empty for uid ${AGENT.uid}.`, { request: req }));
     this.tokens -= 1;
     this.apply(req);
     this.now(1500);
     const event = this.emit("ALLOW_AFTER_ACK", 0, AGENT,
-      `operator_t pid ${OPERATOR.pid} (role from the kernel-supplied uid) acknowledged ${eventId}; the agent's command was forwarded once. pid ${AGENT.pid} stays tainted.`,
+      `operator_t pid ${OPERATOR.pid} (type read from the kernel) acknowledged ${eventId}; the agent's command was forwarded once. pid ${AGENT.pid} stays tainted.`,
       { request: req, applied_value: req.value });
     return { event, taint: this.taint.get(AGENT.pid)! };
   }
@@ -430,6 +430,7 @@ export class MockEngine {
         notYet("sqlite_vec_test.log", "sqlite-vec tests running on QNX"),
         notYet("redteam_report.json", "Results of 100+ attack attempts: who called, what was blocked, how long our code took"),
         notYet("eval_report.json", "How many new attacks are caught, and how many false alarms"),
+        notYet("attack_probes.log", "Hostile clients, forked agents, a priority attack on the motor loop and a stalled driver, against the running system (qnx/scripts/attack_probes.sh)"),
         notYet("slog2_audit.log", "The QNX system log (slog2) for one full demo run"),
       ],
       redteam: null,

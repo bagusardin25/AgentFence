@@ -11,9 +11,28 @@ import { PageHeader, Reveal } from "../components/motion";
 import { Skeleton } from "../components/ui";
 import { SCENARIOS } from "../lib/scenarios";
 import { useStudio } from "../state/studio";
-import { fmt1 } from "../lib/useSourceMode";
+import { fmt1, useSourceMode, type ShownMode } from "../lib/useSourceMode";
+
+// F-04: the page says where the run on screen happened; "live" only for a live QNX target.
+const DEMO_EYEBROW: Record<ShownMode, string> = {
+  mock: "Attack demo · simulated in your browser",
+  verified_replay: "Attack demo · replay of a QNX 8.0 run",
+  live_qnx: "Live attack demo · QNX 8.0",
+  host_sim: "Attack demo · host simulator, not QNX",
+  offline: "Attack demo · bridge offline",
+  connecting: "Attack demo · connecting",
+};
+const DEMO_META: Record<ShownMode, string> = {
+  mock: "4 attacks · runs offline · no QNX needed",
+  verified_replay: "4 attacks · runs offline · recorded on QNX 8.0",
+  live_qnx: "4 attacks · QNX 8.0 on QEMU",
+  host_sim: "4 attacks · host build of the same C core",
+  offline: "4 attacks",
+  connecting: "4 attacks",
+};
 
 export function Console() {
+  const shown = useSourceMode();
   const {
     telemetry,
     events,
@@ -101,8 +120,8 @@ export function Console() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        eyebrow="Live attack demo"
-        meta="4 attacks · runs offline · QNX 8.0"
+        eyebrow={DEMO_EYEBROW[shown]}
+        meta={DEMO_META[shown]}
         title="Four attacks. See where QNX stops each one."
         lead={
           <>

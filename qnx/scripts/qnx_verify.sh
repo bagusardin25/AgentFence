@@ -7,6 +7,7 @@
 #   3 red-team report + boot log                evidence/redteam_report.json, qnx_boot.log
 #   4 slog2 audit trail                         evidence/slog2_audit.log
 #   5 unit tests on the target                  evidence/core_test_qnx.log, sqlite_vec_test.log
+#   6 attack probes on the running system       evidence/attack_probes.log
 # Called by scripts/verify.sh --qnx. Exit status 0 only if every step passed.
 set -uo pipefail
 
@@ -29,7 +30,9 @@ echo "== 2 end-to-end on the secure image"
 AF_SMOKE_LOG=af_e2e_secure.log bash "$S/af_smoke.sh" >/dev/null 2>&1
 rc=$?
 [ $rc = 0 ] && ok "af_smoke.sh exit 0" || bad "af_smoke.sh exit $rc (see evidence/af_e2e_secure.log)"
-grep -q "procmgr_ability lock: OK" "$E/af_e2e_secure.log" && ok "procmgr_ability lock: OK" || bad "abilities not locked"
+grep -q "caller roles come from the kernel-supplied secpol type" "$E/af_e2e_secure.log" && ok "caller roles from the kernel-supplied secpol type" || bad "caller roles not from the secpol type"
+grep -q "control loop 100 Hz, SCHED_FIFO prio 70" "$E/af_e2e_secure.log" && ok "control loop at SCHED_FIFO 70 (above the agent's range)" || bad "control loop not at priority 70"
+grep -q "ls: /dev/hw_motor: Operation not permitted" "$E/af_e2e_secure.log" && ok "root's login type may not reach /dev/hw_motor" || bad "root can reach /dev/hw_motor"
 
 echo "== 3 red-team report"
 python3 "$S/collect_evidence.py" "$E/af_e2e_secure.log" >/dev/null
@@ -53,6 +56,13 @@ if bash "$S/qnx_tests.sh" >/dev/null 2>&1; then
   ok "$(grep -h -E '^\[(core|vault-sqlite)\] PASS' "$E/core_test_qnx.log" "$E/sqlite_vec_test.log" | tr '\n' ' ')"
 else
   bad "unit tests on QNX (see evidence/core_test_qnx.log, sqlite_vec_test.log)"
+fi
+
+echo "== 6 attack probes (hostile clients, fork flood, priority, stalled driver, audit)"
+if bash "$S/attack_probes.sh" >/dev/null 2>&1; then
+  ok "$(grep -c "^  ok" "$E/attack_probes.log") checks, see evidence/attack_probes.log"
+else
+  bad "attack probes (see evidence/attack_probes.log)"
 fi
 
 [ $FAILS = 0 ] && echo "[qnx] PASS" || echo "[qnx] FAIL $FAILS step(s)"

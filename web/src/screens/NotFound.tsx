@@ -22,7 +22,7 @@ export function NotFound() {
         </a>
         <a href="#/console" className={buttonClass("primary")}>
           <Terminal size={14} aria-hidden="true" />
-          Open the console
+          Open the attack demo
         </a>
       </Reveal>
     </div>

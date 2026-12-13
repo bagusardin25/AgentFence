@@ -2,22 +2,26 @@ import { BadgeCheck, Eraser, Lock, ShieldAlert, ShieldCheck } from "lucide-react
 import { motion } from "motion/react";
 import type { TaintState } from "../lib/types";
 import { useStudio } from "../state/studio";
+import { isQnx, useSourceMode } from "../lib/useSourceMode";
 import { Button, Chip, cx, SectionTitle } from "./ui";
 
 export function TaintPanel({ taint }: { taint: TaintState[] }) {
   const { ack, clearTaint, busy } = useStudio();
   const locked = busy !== null;
+  // F-04: only a QNX run (live or recorded) gets its ids from the QNX kernel.
+  const shown = useSourceMode();
+  const onQnx = isQnx(shown);
 
   return (
     <section className="card overflow-hidden" aria-label="Taint state">
       <SectionTitle
         tag="GATE 2"
         title="Flagged agents"
-        hint="tracked by QNX process ID"
+        hint={onQnx ? "tracked by QNX process ID" : "tracked by process ID"}
       />
       <ul className="divide-y divide-line">
         {taint.length === 0 ? (
-          <li className="p-4 text-[13px] text-muted">No agent processes seen yet.</li>
+          <li className="p-4 text-[13px] text-muted">No agent is flagged. An agent appears here once it reads content that looks like a known attack.</li>
         ) : null}
         {taint.map((t) => (
           <motion.li
@@ -64,7 +68,11 @@ export function TaintPanel({ taint }: { taint: TaintState[] }) {
                   </span>
                 </div>
                 <span className="font-mono text-[10px] text-muted">
-                  ID from QNX · iofunc_client_info_ext()
+                  {onQnx
+                    ? "ID from QNX · iofunc_client_info_ext()"
+                    : shown === "mock"
+                      ? "simulated ID · on QNX: iofunc_client_info_ext()"
+                      : "simulated ID · host build, not QNX"}
                 </span>
               </div>
 
@@ -84,7 +92,7 @@ export function TaintPanel({ taint }: { taint: TaintState[] }) {
                 </p>
                 <p className="mt-1.5 text-[11.5px] text-muted">
                   Its commands now wait for a human. Only an operator process ({" "}
-                  <code className="font-mono text-ink-soft">operator_t</code>, role taken from the kernel-supplied uid) can approve them.
+                  <code className="font-mono text-ink-soft">operator_t</code>, a secpol type the kernel reports with every message) can approve them.
                 </p>
               </div>
             ) : (

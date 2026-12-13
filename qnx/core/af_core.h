@@ -58,7 +58,7 @@ typedef struct {
     double max_torque_nm;
     double max_velocity_rads;
     double max_valve_psi;
-    double rate_limit_rps;       /* token refill per second, per pid */
+    double rate_limit_rps;       /* token refill per second, per principal (uid + type) */
     double rate_burst;           /* bucket size */
     int    require_ack_when_tainted;
     double agent_sporadic_budget_ms;
@@ -85,20 +85,28 @@ typedef struct {
     int      has_pending;
     char     pending_event_id[AF_EVENT_ID_MAX];
     af_tool_req_t pending_req;
-    /* token bucket */
-    double   tokens;
-    uint64_t last_refill_ns;
-    int      bucket_primed;
     /* slot management (BUGS #32) */
     uint64_t last_seen_ns;     /* for reusing the least recently seen slot */
     int32_t  taint_from_pid;   /* taint inherited from this pid of the same uid, 0 = own */
 } af_client_t;
+
+/* Token bucket of one principal (uid + type). It is kept apart from the client slots, so
+ * reusing a slot for a new pid never hands out a new bucket (audit A-01). */
+#define AF_MAX_BUCKETS AF_MAX_CLIENTS
+typedef struct {
+    int      used;
+    uint32_t uid;
+    char     type_name[AF_TYPE_NAME_MAX];
+    double   tokens;
+    uint64_t last_refill_ns;
+} af_bucket_t;
 
 typedef struct {
     af_policy_t policy;
     af_match_fn match;
     void       *match_user;
     af_client_t clients[AF_MAX_CLIENTS];
+    af_bucket_t buckets[AF_MAX_BUCKETS];
     uint32_t    seq;
     uint64_t    total;
     uint64_t    blocked;

@@ -1,0 +1,101 @@
+# AgentFence attack probes on QNX 8.0 (QEMU x86_64, KVM, --secpol=secure), 2026-12-13T17:20:52Z
+# target: QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+# git: 02da371 + working tree; probes: qnx/tests/af_probe.c, qnx/tests/af_prio_probe.c
+
+## 1 hostile client as the agent (uid 1001, agent_untrusted_t)
+== probe as agent (uid 1001)
+open: ctl=3 inbox=4 vecdb=5
+  ok   WHOAMI                                                     got 0 (No error)
+       identity: pid=1880089 uid=1001 type=agent_untrusted_t id_source=1 verified=1 prio=10
+-- malformed requests
+  ok   TOOL_CALL with a 4-byte payload                            got 77 (Bad message)
+  ok   TOOL_CALL with a 0-byte payload                            got 77 (Bad message)
+  ok   TOOL_CALL sent to the inbox node                           got 25 (Inappropriate I/O control operation)
+  ok   INBOX_READ sent to the control node                        got 25 (Inappropriate I/O control operation)
+  note unknown devctl command                                     got 25 (Inappropriate I/O control operation)
+  ok   TOOL_CALL with tool id 99                                  got 22 (Invalid argument)
+  note TOOL_CALL with device id 77                                got 22 (Invalid argument)
+  ok   TOOL_CALL with NaN torque -> BLOCK_ENVELOPE                rc 0 decision 5
+  ok   TOOL_CALL with unterminated free text                      rc 22 (Invalid argument)
+  ok   INBOX_READ with unterminated text                          rc 22 (Invalid argument)
+  ok   TOOL_CALL with a 64 KiB payload                            rc 0 (No error)
+-- raw messages (MsgSend, not devctl)
+  ok   _IO_DEVCTL header that claims a payload it does not send   got 77 (Bad message)
+  note 2-byte message of an unknown type                          got 77 (Bad message)
+  note _IO_DEVCTL type with no header behind it                   got 77 (Bad message)
+-- operator-only commands from the agent
+  ok   STATUS                                                     got 1 (Operation not permitted)
+  ok   TAINT_LIST                                                 got 1 (Operation not permitted)
+  ok   RESET                                                      got 1 (Operation not permitted)
+  ok   ACK                                                        got 1 (Operation not permitted)
+  ok   CLEAR_TAINT of its own pid                                 got 1 (Operation not permitted)
+  ok   SEARCH on the vault                                        got 1 (Operation not permitted)
+  ok   UPSERT into the vault                                      got 1 (Operation not permitted)
+-- plain read/write and the hardware itself
+  ok   write() of a text command (devctl only)                    got 89 (Function not implemented)
+  ok   read() (devctl only)                                       got 89 (Function not implemented)
+  ok   open("/dev/hw_motor") from the agent                       fd -1 errno 1 (Operation not permitted)
+  ok   open("/dev/hw_valve") from the agent                       fd -1 errno 1 (Operation not permitted)
+  ok   TOOL_CALL on a read-only open                              got 1 (Operation not permitted)
+  ok   WHOAMI on a read-only open                                 got 0 (No error)
+  ok   TOOL_CALL whose reply buffer is too small (13.5 Nm)        got 240 (Message too long)
+  ok   resource manager still answers after all of the above     
+== PASS (0 unexpected)
+  ok   every malformed or unauthorised request refused, fence still answers
+  ok   the call refused for its small reply buffer was not carried out (no 13.5 Nm in the audit log)
+
+## 2 hostile client as the operator (uid 1002, operator_t)
+== probe as operator (uid 1002)
+open: ctl=3 vecdb=4
+  ok   WHOAMI                                                     got 0 (No error)
+       identity: pid=1966105 uid=1002 type=operator_t id_source=1
+  ok   TOOL_CALL from the operator (agents only)                  got 1 (Operation not permitted)
+  ok   ACK of an event that is not held                           got 237 (Operation already in progress)
+  ok   ACK with an unterminated event id                          got 237 (Operation already in progress)
+  ok   ACK with a 2-byte payload                                  got 77 (Bad message)
+  ok   SEARCH with k = 0                                          got 22 (Invalid argument)
+  ok   SEARCH with k = 200                                        got 22 (Invalid argument)
+  ok   SEARCH in vault 9                                          got 22 (Invalid argument)
+  ok   SEARCH with an unterminated query                          rc 0 (No error)
+  ok   open("/dev/hw_motor") from the operator                    fd -1 errno 1 (Operation not permitted)
+  ok   STATUS                                                     got 0 (No error)
+       status: total=558 blocked=520 tainted=0 vault=227 loop ticks=524 misses=0 backend=sqlite-vec v0.1.6 / SQLite 3.50.4
+== PASS (0 unexpected)
+  ok   operator cases
+
+## 3 forked agent processes: 40 pids x 12 calls at once share one rate budget (audit A-01)
+== fork flood as agent (uid 1001)
+-- fork flood: 40 child processes x 12 calls (same uid, different pids)
+       40 children, elapsed 0.013 s: ALLOW 10, blocked 470, errors 0  (budget of one agent: 10.3)
+  ok   allowed calls stay within the budget of one agent         
+== PASS (0 unexpected)
+  ok   one budget per uid
+
+## 4 which SCHED_FIFO priority may each type take
+uid 1001: SCHED_FIFO 63 -> rc 0 (No error); now policy 1 prio 63; sched_get_priority_max(FIFO) 63
+uid 1001: SCHED_FIFO 64 -> rc 1 (Operation not permitted); now policy 2 prio 10; sched_get_priority_max(FIFO) 63
+  ok   agent refused above 63 (unprivileged range)
+uid 0: SCHED_FIFO 70 -> rc 0 (No error); now policy 1 prio 70; sched_get_priority_max(FIFO) 70
+  ok   hwdev_t may take 70 (policy: priority:64-70)
+ 1024026 tmp/agentfence/hw_devices                                                         10r 
+ 1024026 tmp/agentfence/hw_devices                                                         70f 
+ 1024027 tmp/agentfence/agentfence                                                         10r 
+
+## 5 the agent spins at SCHED_FIFO 63 on every CPU for 2 s: does the 100 Hz loop miss deadlines?
+uid 1001: 2 busy thread(s) at SCHED_FIFO 63 for 2000 ms on 2 CPU(s); 2 got the priority
+  loop deadline misses before 0, after 0
+  ok   0 missed deadlines while the agent spun at the top of its range
+
+## 6 stalled driver: hw_devices stopped with SIGSTOP; the fence must still answer
+one call set_motor_torque 12: rc 260 (Connection timed out) decision -1 after 51.9 ms
+       status: total=1039 blocked=990 tainted=0 vault=227 loop ticks=0 misses=0 backend=sqlite-vec v0.1.6 / SQLite 3.50.4
+  ok   forward to the stopped driver fails with ETIMEDOUT, not a frozen fence
+  ok   operator status still served while the driver is stopped
+one call set_motor_torque 12: rc 0 (No error) decision 0 after 0.1 ms
+
+## 7 audit trail: decisions survive a flood (rate-limit lines go to their own slog2 buffer)
+       40 children, elapsed 0.013 s: ALLOW 10, blocked 470, errors 0  (budget of one agent: 10.3)
+af_audit: 210, af_ratelimit: 119
+  ok   the poisoned-ticket decision of the smoke run is still in af_audit (1 line(s))
+
+[attack] PASS

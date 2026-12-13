@@ -26,6 +26,7 @@ export const EVIDENCE_FILES: { name: string; description: string }[] = [
   { name: "taint_restart.log", description: "A flagged agent that restarts (new pid) is still held for an operator ack (scripts/restart_taint_check.mjs)" },
   { name: "redteam_report.json", description: "Results of 100+ attack attempts: who called, what was blocked, how long our code took" },
   { name: "eval_report.json", description: "How many new attacks are caught, and how many false alarms" },
+  { name: "attack_probes.log", description: "Hostile clients, forked agents, a priority attack on the motor loop and a stalled driver, against the running system (qnx/scripts/attack_probes.sh)" },
   { name: "slog2_audit.log", description: "The QNX system log (slog2) for one full demo run" },
 ];
 

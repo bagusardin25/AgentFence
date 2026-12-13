@@ -4,6 +4,17 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PageHeader, Reveal } from "../components/motion";
 import { api, API_MODE } from "../lib/api";
 import type { EvalReport, InboxResult, SearchResult, Vault as VaultKind } from "../lib/types";
+import { useSourceMode, type ShownMode } from "../lib/useSourceMode";
+
+// F-04: say where this page's searches run. Only a QNX run uses the sqlite-vec port.
+const VAULT_META: Record<ShownMode, string> = {
+  live_qnx: "runs on the device · sqlite-vec for QNX",
+  verified_replay: "recorded on QNX 8.0 · sqlite-vec for QNX",
+  mock: "simulated in your browser · on QNX: sqlite-vec",
+  host_sim: "host build, not QNX · reference search",
+  offline: "bridge offline",
+  connecting: "connecting to the bridge",
+};
 import { Button, Chip, cx, DecisionChip, NotMeasured, SectionTitle, SourceChip } from "../components/ui";
 
 const EXAMPLES = [
@@ -46,6 +57,7 @@ function ScoreBar({ value, threshold, isAttack }: { value: number; threshold: nu
 }
 
 export function Vault() {
+  const shown = useSourceMode();
   const [query, setQuery] = useState(EXAMPLES[0]);
   const [vault, setVault] = useState<VaultKind | "all">("all");
   const [result, setResult] = useState<SearchResult | null>(null);
@@ -132,7 +144,7 @@ export function Vault() {
     <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="/dev/agentfence/vecdb"
-        meta="runs on the device · sqlite-vec for QNX"
+        meta={VAULT_META[shown]}
         title="Check any text against known attacks."
         lead={
           <>
@@ -284,7 +296,7 @@ export function Vault() {
                     href="#/console"
                     className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-accent hover:underline"
                   >
-                    <span>Open console</span>
+                    <span>Open attack demo</span>
                     <ArrowUpRight size={13} aria-hidden="true" />
                   </a>
                 </motion.div>
@@ -380,7 +392,7 @@ export function Vault() {
         {/* Right Column: Held-out Eval + Add Signature */}
         <Reveal delay={0.14} y={18} className="flex min-w-0 flex-col gap-4">
           <section className="card overflow-hidden" aria-label="Held-out evaluation">
-            <SectionTitle tag="EVAL" title="How well it catches new attacks" hint="measured on QNX" />
+            <SectionTitle tag="EVAL" title="How well it catches new attacks" hint={evalReport ? "measured on QNX 8.0" : "not measured in this mode"} />
             <div className="flex flex-col gap-3.5 p-4">
               {evalReport === undefined ? (
                 <div className="h-28 animate-pulse rounded-lg bg-tint/[0.04]" />

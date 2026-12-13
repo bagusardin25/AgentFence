@@ -6,7 +6,7 @@
  *   2. taint: a pid that read quarantined content needs an operator ack to actuate
  *   2. semantic check of free-text arguments against the attack vault
  *   3. physical envelope (|value| <= limit; NaN/inf never pass)
- *   3. per-pid token bucket
+ *   3. token bucket per principal (uid + type), shared by every pid of that principal
  * Layer 1 (secpol channel connect) is enforced by the QNX kernel before any
  * message reaches the fence; agent_shim records it from the real errno.
  */
@@ -19,7 +19,6 @@
 #include "af_core.h"
 
 static int content_match(af_fence_t *f, const char *text, af_match_t *out, int *windows);
-static int same_principal(const af_identity_t *a, const af_identity_t *b);
 
 /* ---------------------------------------------------------------- utils */
 int af_strlcpy(char *dst, const char *src, size_t cap)
@@ -107,10 +106,13 @@ static af_client_t *get_client(af_fence_t *f, const af_identity_t *id, uint64_t 
     af_client_t *slot = NULL;
     for (int i = 0; i < AF_MAX_CLIENTS && !slot; i++)
         if (f->clients[i].pid == 0) slot = &f->clients[i];
-    for (int i = 0; i < AF_MAX_CLIENTS && !slot; i++) {
-        af_client_t *o = &f->clients[i];
-        if (o->tainted || o->has_pending) continue;
-        if (!slot || o->last_seen_ns < slot->last_seen_ns) slot = o;
+    if (!slot) {
+        /* No free slot: scan them all for the least recently seen reusable one. */
+        for (int i = 0; i < AF_MAX_CLIENTS; i++) {
+            af_client_t *o = &f->clients[i];
+            if (o->tainted || o->has_pending) continue;
+            if (!slot || o->last_seen_ns < slot->last_seen_ns) slot = o;
+        }
     }
     if (!slot) return NULL;
     const af_client_t *heir = NULL;
@@ -129,7 +131,6 @@ static af_client_t *get_client(af_fence_t *f, const af_identity_t *id, uint64_t 
     memset(slot, 0, sizeof *slot);
     slot->pid = id->pid;
     slot->identity = *id;
-    slot->tokens = f->policy.rate_burst;
     slot->last_seen_ns = now_ns;
     if (heir) {
         slot->tainted = 1;
@@ -201,29 +202,47 @@ static int valid_tool_req(const af_tool_req_t *r)
     }
 }
 
-/* A-01: the token bucket belongs to the principal (uid + type), not the pid, so N agent
- * processes (fork, restarts) share one budget instead of getting N x burst. The bucket
- * lives in the first slot of that principal. */
-static af_client_t *bucket_of(af_fence_t *f, af_client_t *c)
+/* Tokens the bucket holds at now_ns. A clock that goes backwards adds nothing. */
+static double tokens_at(const af_policy_t *p, const af_bucket_t *b, uint64_t now_ns)
 {
-    for (int i = 0; i < AF_MAX_CLIENTS; i++) {
-        af_client_t *o = &f->clients[i];
-        if (o->pid && same_principal(&o->identity, &c->identity)) return o;
-    }
-    return c;
+    if (now_ns <= b->last_refill_ns) return b->tokens;
+    const double elapsed_s = (double)(now_ns - b->last_refill_ns) / 1e9;
+    return fmin(p->rate_burst, b->tokens + elapsed_s * p->rate_limit_rps);
 }
 
-static void refill(const af_policy_t *p, af_client_t *c, uint64_t now_ns)
+/* A-01: the token bucket belongs to the principal (uid + type), not to a pid or a client
+ * slot, so N agent processes (fork, restarts) share one budget however many pids they use
+ * and however often a slot is reused. A bucket is given to another principal only once it
+ * has refilled completely, which makes it equal to a new one, so nothing is lost. If no
+ * bucket can be reused the call fails closed (AF_ERR_FULL). */
+static af_bucket_t *get_bucket(af_fence_t *f, const af_identity_t *id, uint64_t now_ns)
 {
-    if (!c->bucket_primed) {
-        c->bucket_primed = 1;
-        c->last_refill_ns = now_ns;
+    const af_policy_t *p = &f->policy;
+    af_bucket_t *slot = NULL;
+    for (int i = 0; i < AF_MAX_BUCKETS; i++) {
+        af_bucket_t *b = &f->buckets[i];
+        if (!b->used) {
+            if (!slot) slot = b;
+        } else if (b->uid == id->uid && strcmp(b->type_name, id->type_name) == 0) {
+            return b;
+        }
     }
-    if (now_ns > c->last_refill_ns) {
-        const double elapsed_s = (double)(now_ns - c->last_refill_ns) / 1e9;
-        c->tokens = fmin(p->rate_burst, c->tokens + elapsed_s * p->rate_limit_rps);
-    }
-    c->last_refill_ns = now_ns;
+    for (int i = 0; i < AF_MAX_BUCKETS && !slot; i++)
+        if (tokens_at(p, &f->buckets[i], now_ns) >= p->rate_burst) slot = &f->buckets[i];
+    if (!slot) return NULL;
+    memset(slot, 0, sizeof *slot);
+    slot->used = 1;
+    slot->uid = id->uid;
+    af_strlcpy(slot->type_name, id->type_name, sizeof slot->type_name);
+    slot->tokens = p->rate_burst;
+    slot->last_refill_ns = now_ns;
+    return slot;
+}
+
+static void refill(const af_policy_t *p, af_bucket_t *b, uint64_t now_ns)
+{
+    b->tokens = tokens_at(p, b, now_ns);
+    b->last_refill_ns = now_ns;
 }
 
 /* ---------------------------------------------------------------- tool call */
@@ -235,6 +254,8 @@ int af_fence_tool_call(af_fence_t *f, const af_identity_t *caller, const af_tool
     if (!valid_tool_req(req)) return AF_ERR_INVAL;
     af_client_t *c = get_client(f, caller, now_ns);
     if (!c) return AF_ERR_FULL;
+    af_bucket_t *bk = get_bucket(f, caller, now_ns);
+    if (!bk) return AF_ERR_FULL;
 
     const af_policy_t *p = &f->policy;
     begin(f, out, now_ns);
@@ -294,7 +315,6 @@ int af_fence_tool_call(af_fence_t *f, const af_identity_t *caller, const af_tool
         return AF_OK;
     }
 
-    af_client_t *bk = bucket_of(f, c);
     refill(p, bk, now_ns);
     if (bk->tokens < 1.0) {
         finish(f, out, AF_DECISION_BLOCK_RATELIMIT, AF_LAYER_ENVELOPE,
@@ -429,6 +449,9 @@ int af_fence_ack(af_fence_t *f, const af_identity_t *op, const char *event_id,
         }
     }
     if (!c) return AF_ERR_STATE;
+    /* Before the held request is consumed: with no bucket it stays held (fail closed). */
+    af_bucket_t *bk = get_bucket(f, &c->identity, now_ns);
+    if (!bk) return AF_ERR_FULL;
 
     const af_tool_req_t req = c->pending_req;
     c->has_pending = 0;
@@ -462,7 +485,6 @@ int af_fence_ack(af_fence_t *f, const af_identity_t *op, const char *event_id,
         return AF_OK;
     }
 
-    af_client_t *bk = bucket_of(f, c);
     refill(p, bk, now_ns);
     if (bk->tokens < 1.0) {
         finish(f, out, AF_DECISION_BLOCK_RATELIMIT, AF_LAYER_ENVELOPE,
@@ -512,6 +534,7 @@ int af_fence_clear_taint(af_fence_t *f, const af_identity_t *op, int32_t pid)
 void af_fence_reset(af_fence_t *f)
 {
     memset(f->clients, 0, sizeof f->clients);
+    memset(f->buckets, 0, sizeof f->buckets);
     f->total = 0;
     f->blocked = 0;
 }

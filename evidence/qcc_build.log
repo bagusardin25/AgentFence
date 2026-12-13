@@ -1,7 +1,7 @@
 # AgentFence — qcc build log (QNX SDP 8.0)
-# date (UTC): 2026-12-13T11:44:55Z
+# date (UTC): 2026-12-13T17:19:42Z
 # host: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 / Ubuntu 24.04.5 LTS
-# git: c736c36 (working tree: 3 changed paths)
+# git: 02da371 (working tree: 48 changed paths)
 # QNX_HOST=/home/bagus_ardin/qnx800/host/linux/x86_64
 # QNX_TARGET=/home/bagus_ardin/qnx800/target/qnx
 # qcc: Toolchain: gcc Version: 12.2.0, default 12.2.0,gcc_ntox86_64 (default)
@@ -38,9 +38,11 @@ qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -D_QNX_SOURCE
 qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -D_QNX_SOURCE -Iinclude -Icore -Iclient -Iresmgr -o build/x86_64/agent_shim agent/agent_shim.c client/af_client.c core/af_embed.c core/af_fence.c core/af_seed.c core/af_json.c core/af_cmd.c -lm
 qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -D_QNX_SOURCE -Iinclude -Icore -Iclient -Iresmgr -o build/x86_64/af_consoled console/af_consoled.c client/af_client.c core/af_embed.c core/af_fence.c core/af_seed.c core/af_json.c core/af_cmd.c -lm
 qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -D_QNX_SOURCE -Iinclude -Icore -Iclient -Iresmgr -o build/x86_64/test_core core/tests/test_core.c core/af_vault_ref.c core/af_embed.c core/af_fence.c core/af_seed.c core/af_json.c core/af_cmd.c -lm
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -D_QNX_SOURCE -Iinclude -Icore -Iclient -Iresmgr -o build/x86_64/af_probe tests/af_probe.c -lm
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -D_QNX_SOURCE -Iinclude -Icore -Iclient -Iresmgr -o build/x86_64/af_prio_probe tests/af_prio_probe.c
 qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -D_QNX_SOURCE -Iinclude -Icore -Iclient -Iresmgr -I../third_party/sqlite -I../third_party/sqlite-vec -DSQLITE_CORE -o build/x86_64/test_vault_sqlite resmgr/tests/test_vault_sqlite.c resmgr/af_vault_sqlite.c core/af_vault_ref.c core/af_embed.c core/af_fence.c core/af_seed.c core/af_json.c core/af_cmd.c build/x86_64/sqlite3.o build/x86_64/sqlite-vec.o -lm
 rm -rf build/bundle && mkdir -p build/bundle
-cp build/x86_64/hw_devices build/x86_64/agentfence build/x86_64/agent_shim build/x86_64/af_consoled build/x86_64/test_core build/x86_64/test_vault_sqlite build/bundle/
+cp build/x86_64/hw_devices build/x86_64/agentfence build/x86_64/agent_shim build/x86_64/af_consoled build/x86_64/test_core build/x86_64/af_probe build/x86_64/af_prio_probe build/x86_64/test_vault_sqlite build/bundle/
 cp data/vault_seed.tsv data/vault_train.tsv core/tests/golden_queries.tsv core/tests/golden_cosine.tsv core/tests/golden_tokens.tsv core/tests/golden_windows.tsv build/bundle/
 cp scripts/start_agentfence.sh build/bundle/
 bundle ready: qnx/build/bundle (copy with qnx/scripts/deploy.sh <vm-ip>)
@@ -53,9 +55,11 @@ exit=0
 18fe660aa06c026b  ELF 64-bit LSB pie executable, x86-64  spike_resmgr_secpol
 ddf6e36137fdca88  ELF 64-bit LSB pie executable, x86-64  spike_sporadic
 bfd18b865d18ec99  ELF 64-bit LSB pie executable, x86-64  sqlite_vec_smoke
-a0eb41c29fde8636  ELF 64-bit LSB pie executable, x86-64  af_consoled
-0f733f09b6b1bfa4  ELF 64-bit LSB pie executable, x86-64  agent_shim
-1b9b4013d90a0e03  ELF 64-bit LSB pie executable, x86-64  agentfence
-fa54ded27341054f  ELF 64-bit LSB pie executable, x86-64  hw_devices
-90bc46b6c6aa6994  ELF 64-bit LSB pie executable, x86-64  test_core
-59ffb121e2865faf  ELF 64-bit LSB pie executable, x86-64  test_vault_sqlite
+2edb6048b4cf8c01  ELF 64-bit LSB pie executable, x86-64  af_consoled
+111d91911a2d489f  ELF 64-bit LSB pie executable, x86-64  af_prio_probe
+0ba0c8700d670b33  ELF 64-bit LSB pie executable, x86-64  af_probe
+eb62893d42233e5c  ELF 64-bit LSB pie executable, x86-64  agent_shim
+9f6c0206dc4915f2  ELF 64-bit LSB pie executable, x86-64  agentfence
+7febadd1ed3a7316  ELF 64-bit LSB pie executable, x86-64  hw_devices
+91b89de56762a396  ELF 64-bit LSB pie executable, x86-64  test_core
+b1bb029711e0ca64  ELF 64-bit LSB pie executable, x86-64  test_vault_sqlite

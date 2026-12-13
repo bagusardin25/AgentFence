@@ -42,7 +42,7 @@ check("recorded from the QNX target", /QNX 8\.0/.test(meta.recorded_from) && ste
   `${meta.recorded_at}, mode=${steps.status_initial?.mode}`);
 check("recorded from a reset", steps.status_initial?.total_requests === 0 && steps.status_initial?.motor_torque_nm === 0,
   `total=${steps.status_initial?.total_requests} torque=${steps.status_initial?.motor_torque_nm}`);
-check("identity from the kernel-supplied uid", steps.call_normal?.event?.identity?.identity_source === "uid_map" &&
+check("identity from the kernel-supplied secpol type", steps.call_normal?.event?.identity?.identity_source === "secpol_type" &&
   steps.call_normal?.event?.identity?.verified_by_kernel === true);
 
 check("normal call allowed", dec("call_normal") === "ALLOW");
@@ -84,7 +84,7 @@ const stale = files
   .filter((f) => f.sha256 && existsSync(join(ROOT, "evidence", f.name)))
   .filter((f) => createHash("sha256").update(readFileSync(join(ROOT, "evidence", f.name))).digest("hex") !== f.sha256)
   .map((f) => f.name);
-const unlisted = ["eval_report.json", "flagship_e2e.json", "taint_restart.log"].filter(
+const unlisted = ["eval_report.json", "flagship_e2e.json", "taint_restart.log", "attack_probes.log"].filter(
   (n) => existsSync(join(ROOT, "evidence", n)) && !files.some((f) => f.name === n && f.content));
 check("Proof page sha256s match evidence/ on disk", stale.length === 0, stale.length ? `stale: ${stale.join(", ")} (re-run qnx/scripts/record_replay.mjs)` : `${files.filter((f) => f.sha256).length} files`);
 check("every evidence file on disk is in the replay bundle", unlisted.length === 0, unlisted.join(", "));

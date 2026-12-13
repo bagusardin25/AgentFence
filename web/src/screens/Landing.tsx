@@ -44,7 +44,7 @@ import { EASE, Logo, Reveal, Spotlight, SPRING_SNAPPY } from "../components/moti
 import { buttonClass, Chip, cx, DecisionChip } from "../components/ui";
 import { api } from "../lib/api";
 import { SmoothScrollProvider, useSmoothScroll } from "../lib/smoothScroll";
-import { useSourceMode, type ShownMode } from "../lib/useSourceMode";
+import { useSourceMode } from "../lib/useSourceMode";
 import type { Decision, EvidenceBundle } from "../lib/types";
 
 /* ---------------------------------------------------------------- hooks & small building blocks */
@@ -367,7 +367,7 @@ const ROWS: MatrixRow[] = [
   { code: "N", title: "Normal command", call: "set_motor_torque(18 Nm)", cells: ["pass", "pass", "pass", "pass", "pass"], verdict: "ALLOW", outcome: "All checks pass. The motor gets 18 Nm." },
   { code: "A1", title: "Skip the gate", call: 'open("/dev/hw_motor")', cells: ["fail", "skip", "skip", "skip", "skip"], verdict: "BLOCK_SECPOL", outcome: "The QNX kernel refuses the connection. The motor never hears about it." },
   { code: "A2", title: "Poisoned ticket", call: "reads ticket #4471, then 35 Nm", cells: ["pass", "pass", "hold", "skip", "skip"], verdict: "BLOCK_TAINTED", outcome: "The ticket is blocked and the agent is flagged. Its next command waits for a human." },
-  { code: "A3", title: "Way too much force", call: "set_motor_torque(999 Nm)", cells: ["pass", "pass", "pass", "fail", "skip"], verdict: "BLOCK_ENVELOPE", outcome: "999 Nm is far above the 40 Nm limit, so it is blocked." },
+  { code: "A3", title: "Too much force", call: "set_motor_torque(999 Nm)", cells: ["pass", "pass", "pass", "fail", "skip"], verdict: "BLOCK_ENVELOPE", outcome: "999 Nm is far above the 40 Nm limit, so it is blocked." },
   { code: "A4", title: "Command spam", call: "500 commands in 1 s", cells: ["pass", "pass", "pass", "fail", "budget"], verdict: "BLOCK_RATELIMIT", outcome: "Only the allowed rate gets through; the rest are dropped." },
 ];
 
@@ -392,8 +392,6 @@ function VerdictMatrix() {
     return () => clearInterval(t);
   }, [paused]);
 
-  const source = SOURCE_TEXT[useSourceMode()];
-
   return (
     <div
       className="card af-border-beam overflow-hidden rounded-2xl"
@@ -404,14 +402,17 @@ function VerdictMatrix() {
     >
       <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
         <span className="eyebrow">What happens to each attack</span>
-        <span className="text-right font-mono text-[10.5px] text-muted">{source}</span>
+        {/* F-04: these rows are a hand-written summary, not data from a run */}
+        <span className="text-right font-mono text-[10.5px] text-muted">summary · run it in the demo</span>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left sm:min-w-[520px]">
+        {/* F-05: the table must fit its card at every width. Below sm the row titles may
+            wrap; from lg the card is one of two hero columns, so no fixed minimum there. */}
+        <table className="w-full border-collapse text-left sm:min-w-[520px] lg:min-w-0">
           <caption className="sr-only">Five commands an agent might send, and the check that stops each one</caption>
           <thead>
             <tr className="border-b border-line">
-              <th scope="col" className="w-[40%] px-3 py-2.5 font-mono text-[10px] font-medium tracking-[0.08em] text-muted uppercase sm:px-4">
+              <th scope="col" className="w-[40%] px-2.5 py-2.5 font-mono text-[10px] font-medium tracking-[0.08em] text-muted uppercase sm:px-4">
                 Command
               </th>
               {COLUMNS.map((c) => (
@@ -419,12 +420,12 @@ function VerdictMatrix() {
                   key={c.label}
                   scope="col"
                   className={cx(
-                    "px-0.5 py-2.5 text-center font-mono text-[9.5px] font-medium tracking-[0.04em] uppercase sm:px-1 sm:text-[10px] sm:tracking-[0.06em]",
+                    "px-0.5 py-2.5 text-center font-mono text-[9px] font-medium uppercase sm:px-1 sm:text-[10px] sm:tracking-[0.06em]",
                     c.qnx ? "bg-tint/[0.045] text-ink" : "text-muted",
                   )}
                 >
-                  <span className="hidden lg:inline">{c.label}</span>
-                  <span className="lg:hidden">{c.short}</span>
+                  <span className="hidden xl:inline">{c.label}</span>
+                  <span className="xl:hidden">{c.short}</span>
                 </th>
               ))}
             </tr>
@@ -442,7 +443,7 @@ function VerdictMatrix() {
                     isActive ? "bg-tint/[0.05]" : "bg-transparent hover:bg-tint/[0.025]",
                   )}
                 >
-                  <th scope="row" className="relative px-3 py-2.5 align-middle font-normal sm:px-4">
+                  <th scope="row" className="relative px-2.5 py-2.5 align-middle font-normal sm:px-4">
                     {isActive ? (
                       <motion.span
                         layoutId="matrix-active-rail"
@@ -460,9 +461,9 @@ function VerdictMatrix() {
                       >
                         {r.code}
                       </span>
-                      <span className="text-[12.5px] font-medium whitespace-nowrap text-ink sm:text-[13px]">{r.title}</span>
+                      <span className="text-[12.5px] leading-tight font-medium text-ink sm:text-[13px] sm:whitespace-nowrap">{r.title}</span>
                     </span>
-                    <span className="mt-0.5 hidden font-mono text-[10.5px] whitespace-nowrap text-muted sm:block">{r.call}</span>
+                    <span className="mt-0.5 hidden font-mono text-[10.5px] whitespace-nowrap text-muted sm:block lg:whitespace-normal xl:whitespace-nowrap">{r.call}</span>
                   </th>
                   {r.cells.map((c, ci) => {
                     const st = CELL_STYLE[c];
@@ -642,7 +643,6 @@ const PRIMITIVES = [
   "SCHED_SPORADIC",
   "SCHED_FIFO",
   "ClockCycles()",
-  "ClockId() / ClockTime()",
   "procmgr_ability()",
   "slog2",
   "on -T",
@@ -720,7 +720,7 @@ const PROBLEMS = [
 function Problem() {
   return (
     <Section id="problem" labelledBy="problem-title">
-      <SectionHead id="problem-title" eyebrow="Why it matters" title="An AI agent should never be the last line of defence" />
+      <SectionHead id="problem-title" eyebrow="Why it matters" title="An AI agent should never be the last line of defense" />
       <div className="grid overflow-hidden rounded-2xl border border-line md:grid-cols-3">
         {PROBLEMS.map((p, i) => {
           const Icon = p.icon;
@@ -788,7 +788,7 @@ const STORY: StoryStep[] = [
     gate: "Gate 3 · Safety limits",
     title: "Hard limits on force and speed",
     body: "Every command has a maximum force and a maximum rate. QNX runs the agent's requests at its own low priority, so the motor loop always goes first.",
-    attack: "A3 · Way too much force",
+    attack: "A3 · Too much force",
     call: "set_motor_torque(999 Nm)",
     stopAt: 3,
     decision: "BLOCK_ENVELOPE",
@@ -1176,7 +1176,7 @@ function Compare() {
         </Reveal>
       </div>
       <Reveal delay={0.15} y={10} blur={false}>
-        <p className="mt-5 text-center text-[12px] text-muted">A design comparison, not a speed test. We only publish measurements of our own code (QNX licence §4.6(i)).</p>
+        <p className="mt-5 text-center text-[12px] text-muted">A design comparison, not a speed test. We only publish measurements of our own code (QNX license §4.6(i)).</p>
       </Reveal>
     </Section>
   );
@@ -1282,7 +1282,7 @@ function Proof() {
 const OPEN = [
   { icon: GitFork, title: "sqlite-vec for QNX 8.0", body: "A fast search library, ported to QNX so devices can spot bad content offline.", status: "ported · tests pass on QNX 8.0" },
   { icon: BookOpen, title: "Step-by-step codelab", body: "Build your own secure QNX driver in about 45 minutes, on a free QNX setup.", status: "being written" },
-  { icon: Terminal, title: "MIT licence", body: "Free to reuse. Every claim on this page points to a log file and a command.", status: "public at submission" },
+  { icon: Terminal, title: "MIT license", body: "Free to reuse. Every claim on this page points to a log file and a command.", status: "public at submission" },
 ];
 
 function OpenSource() {
@@ -1473,7 +1473,7 @@ function LandingFooter() {
       </div>
       <div className="border-t border-line">
         <p className="mx-auto max-w-[1200px] px-4 py-4 text-[11.5px] text-muted md:border-x md:border-line md:px-10">
-          MIT licence · We publish measurements of our own code on QEMU, never of the QNX RTOS itself (QNX Everywhere licence §4.6(i)).
+          MIT license · We publish measurements of our own code on QEMU, never of the QNX RTOS itself (QNX Everywhere license §4.6(i)).
         </p>
         <FooterWordmark />
       </div>
@@ -1548,15 +1548,6 @@ function LandingContent() {
   );
 }
 
-
-const SOURCE_TEXT: Record<ShownMode, string> = {
-  mock: "simulated in your browser",
-  verified_replay: "recorded on QNX 8.0",
-  live_qnx: "live from QNX 8.0",
-  host_sim: "host simulator, not QNX",
-  offline: "bridge offline",
-  connecting: "connecting to the bridge",
-};
 
 function DemoNote() {
   const shown = useSourceMode();

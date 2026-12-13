@@ -56,9 +56,11 @@ function model(ev: FenceDecisionEvent, trace: Trace): RailModel {
         target: isInbox ? "read /dev/agentfence/inbox" : "MsgSend → /dev/agentfence",
       };
 
+  // F-03: gates are numbered as on the landing page (1 QNX kernel, 2 content check,
+  // 3 safety limits). Reading the caller's identity is a step inside the fence, not a gate.
   const ident: Checkpoint = {
     key: "ident",
-    layer: "Gate 1",
+    layer: "",
     title: "Who is calling (told by QNX)",
     detail: bypass ? "not reached" : `pid ${id.pid} · ${id.type_name} · ${id.sched_policy} ${id.sched_priority}`,
     state: bypass ? "skip" : "pass",
@@ -105,7 +107,7 @@ function model(ev: FenceDecisionEvent, trace: Trace): RailModel {
     envDetail = `${ev.request?.value} ${ev.request?.unit ?? ""} exceeds 40 Nm envelope`;
   } else if (d === "BLOCK_RATELIMIT") {
     envState = "fail";
-    envDetail = "per-pid token bucket empty (20 req/s)";
+    envDetail = "token bucket empty (20 req/s, shared by every process of the agent's uid)";
   }
 
   const env: Checkpoint = { key: "env", layer: "Gate 3", title: "Safety limits", detail: envDetail, state: envState };
@@ -507,6 +509,7 @@ export function MessageRail({
             <div className="relative z-10">
               <div className="flex items-center gap-2">
                 <StateIcon state={gate.state} />
+                <span className="rounded bg-tint/[0.05] px-1 py-0.5 font-mono text-[9.5px] font-semibold text-muted">Gate 1</span>
                 <span className="eyebrow text-ink">QNX kernel</span>
               </div>
               <div className="mt-1.5 flex items-center gap-1 font-display text-[12.5px] font-semibold text-ink">
@@ -592,9 +595,11 @@ export function MessageRail({
                   >
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <StateIcon state={c.state} />
-                      <span className="rounded bg-tint/[0.05] px-1 py-0.5 font-mono text-[9.5px] font-semibold text-muted">
-                        {c.layer}
-                      </span>
+                      {c.layer ? (
+                        <span className="rounded bg-tint/[0.05] px-1 py-0.5 font-mono text-[9.5px] font-semibold text-muted">
+                          {c.layer}
+                        </span>
+                      ) : null}
                       <span className="text-[12px] font-medium text-ink">{c.title}</span>
                       {isStop ? (
                         <motion.span

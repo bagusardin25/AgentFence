@@ -39,7 +39,8 @@ VAULT_CFLAGS := -I$(TP)/sqlite -I$(TP)/sqlite-vec
 VAULT_OBJS   := $(OUT)/sqlite3.o $(OUT)/sqlite-vec.o
 endif
 
-BINS := $(OUT)/hw_devices $(OUT)/agentfence $(OUT)/agent_shim $(OUT)/af_consoled $(OUT)/test_core
+BINS := $(OUT)/hw_devices $(OUT)/agentfence $(OUT)/agent_shim $(OUT)/af_consoled $(OUT)/test_core \
+        $(OUT)/af_probe $(OUT)/af_prio_probe
 ifneq ($(VAULT),ref)
 BINS += $(OUT)/test_vault_sqlite
 endif
@@ -71,6 +72,12 @@ $(OUT)/af_consoled: console/af_consoled.c client/af_client.c $(CORE) | $(OUT)
 # the portable core's unit tests, run on the target (evidence/core_test_qnx.log)
 $(OUT)/test_core: core/tests/test_core.c core/af_vault_ref.c $(CORE) | $(OUT)
 	$(CC) $(CFLAGS) -o $@ core/tests/test_core.c core/af_vault_ref.c $(CORE) -lm
+
+# attack probes, run on the target by qnx/scripts/attack_probes.sh (evidence/attack_probes.log)
+$(OUT)/af_probe: tests/af_probe.c include/agentfence_proto.h | $(OUT)
+	$(CC) $(CFLAGS) -o $@ tests/af_probe.c -lm
+$(OUT)/af_prio_probe: tests/af_prio_probe.c | $(OUT)
+	$(CC) $(CFLAGS) -o $@ tests/af_prio_probe.c
 
 # sqlite-vec vault vs reference vault, on the target (evidence/sqlite_vec_test.log)
 $(OUT)/test_vault_sqlite: resmgr/tests/test_vault_sqlite.c resmgr/af_vault_sqlite.c core/af_vault_ref.c $(CORE) $(VAULT_OBJS) | $(OUT)

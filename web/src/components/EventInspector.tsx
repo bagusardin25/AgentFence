@@ -7,8 +7,8 @@ import { cx, DecisionChip, SectionTitle, SourceChip } from "./ui";
 
 const IDENTITY_LABEL = { secpol_type: "type from kernel", uid_map: "role from kernel uid", host_sim: "host sim", simulated: "simulated" } as const;
 const IDENTITY_TITLE = {
-  secpol_type: "The QNX kernel reported this caller's secpol type id",
-  uid_map: "secpol decided which types may connect; the fence maps the kernel-supplied uid to this role",
+  secpol_type: "The QNX kernel reported this caller's secpol type with the message (_msg_info.type_id)",
+  uid_map: "No policy in use: the fence maps the kernel-supplied uid to this role",
   host_sim: "Host simulator: no QNX kernel",
   simulated: "Browser simulation: no QNX kernel",
 } as const;

@@ -131,7 +131,7 @@ export function KpiStrip({ t, suite }: { t: SystemTelemetrySnapshot | null; suit
         foot={
           ev ? (
             <>
-              {ev.n_test_attack} unseen attacks, {ev.n_test_benign} normal texts · shipped vault · see Vault
+              {ev.n_test_attack} unseen attacks, {ev.n_test_benign} normal texts · shipped vault · see Content check
             </>
           ) : (
             <>Detection rate on attacks it has never seen before (TPR / FPR)</>
