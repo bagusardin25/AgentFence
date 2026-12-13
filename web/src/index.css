@@ -1,0 +1,441 @@
+@import "tailwindcss";
+
+/* `dark:` follows <html data-theme>, not the OS, so the toggle wins. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Theme tokens. Utilities read --color-* (inlined), which resolve to --af-* values that
+ * switch with <html data-theme="dark|light">. Dark is the original "obsidian" surface
+ * system; light mirrors it with AA-checked values (contrast_check.py, 13 Dec 2026).
+ */
+@theme inline {
+  --font-display: "Space Grotesk Variable", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: var(--af-canvas);
+  --color-surface: var(--af-surface);
+  --color-elevated: var(--af-elevated);
+  --color-well: var(--af-well);
+  --color-panel: var(--af-panel);
+
+  --color-ink: var(--af-ink);
+  --color-ink-soft: var(--af-ink-soft);
+  --color-muted: var(--af-muted);
+  --color-subtle: var(--af-subtle);
+
+  /* tint = the "overlay" colour: white on dark, near-black on light (use with /alpha) */
+  --color-tint: var(--af-tint);
+  --color-line: var(--af-line);
+  --color-line-strong: var(--af-line-strong);
+
+  --color-accent: var(--af-accent);
+  --color-accent-solid: var(--af-accent-solid);
+  --color-accent-weak: var(--af-accent-weak);
+  --color-accent-line: var(--af-accent-line);
+
+  --color-allow: var(--af-allow);
+  --color-allow-solid: var(--af-allow-solid);
+  --color-allow-bg: var(--af-allow-bg);
+  --color-allow-line: var(--af-allow-line);
+
+  --color-deny: var(--af-deny);
+  --color-deny-solid: var(--af-deny-solid);
+  --color-deny-bg: var(--af-deny-bg);
+  --color-deny-line: var(--af-deny-line);
+
+  --color-warn: var(--af-warn);
+  --color-warn-solid: var(--af-warn-solid);
+  --color-warn-bg: var(--af-warn-bg);
+  --color-warn-line: var(--af-warn-line);
+
+  --ease-instrument: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 1360px: scenario dock switches to a single expansive row */
+  --breakpoint-wide: 85rem;
+}
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --af-canvas: #07080a;
+  --af-surface: #0d0f14;
+  --af-elevated: #131720;
+  --af-well: #080a0e;
+  --af-panel: #11141c;
+  --af-ink: #f4f5f7;
+  --af-ink-soft: #b8bfcc;
+  --af-muted: #7c8596;
+  --af-subtle: #7a8292;
+  --af-tint: #ffffff;
+  --af-line: rgba(255, 255, 255, 0.085);
+  --af-line-strong: rgba(255, 255, 255, 0.18);
+  /* "accent" is now a quiet neutral: colour is reserved for "blocked" (deny). */
+  --af-accent: #d3d7de;
+  --af-accent-solid: #9aa3b2;
+  --af-accent-weak: rgba(255, 255, 255, 0.06);
+  --af-accent-line: rgba(255, 255, 255, 0.22);
+  --af-allow: #34d399;
+  --af-allow-solid: #10b981;
+  --af-allow-bg: rgba(16, 185, 129, 0.12);
+  --af-allow-line: rgba(16, 185, 129, 0.4);
+  --af-deny: #fb7185;
+  --af-deny-solid: #f43f5e;
+  --af-deny-bg: rgba(244, 63, 94, 0.13);
+  --af-deny-line: rgba(244, 63, 94, 0.45);
+  --af-warn: #fbbf24;
+  --af-warn-solid: #f59e0b;
+  --af-warn-bg: rgba(245, 158, 11, 0.12);
+  --af-warn-line: rgba(245, 158, 11, 0.42);
+  --af-card-top: rgba(20, 24, 33, 0.82);
+  --af-card-bottom: rgba(12, 14, 19, 0.94);
+  --af-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055), 0 12px 32px -16px rgba(0, 0, 0, 0.65);
+  --af-glow: rgba(255, 255, 255, 0.05);
+  --af-wordmark-fill: rgba(255, 255, 255, 0.055);
+  --af-wordmark-stroke: rgba(255, 255, 255, 0.18);
+  --af-wordmark-glow-fill: rgba(255, 255, 255, 0.095);
+  --af-wordmark-glow-stroke: rgba(255, 255, 255, 0.44);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --af-canvas: #f6f7f9;
+  --af-surface: #ffffff;
+  --af-elevated: #ffffff;
+  --af-well: #f1f3f6;
+  --af-panel: #eef1f5;
+  --af-ink: #0b0d12;
+  --af-ink-soft: #374151;
+  --af-muted: #5b6472;
+  --af-subtle: #6b7280;
+  --af-tint: #0b0d12;
+  --af-line: rgba(11, 13, 18, 0.09);
+  --af-line-strong: rgba(11, 13, 18, 0.2);
+  --af-accent: #1f2937;
+  --af-accent-solid: #4b5563;
+  --af-accent-weak: rgba(11, 13, 18, 0.05);
+  --af-accent-line: rgba(11, 13, 18, 0.22);
+  --af-allow: #047857;
+  --af-allow-solid: #059669;
+  --af-allow-bg: rgba(16, 185, 129, 0.12);
+  --af-allow-line: rgba(5, 150, 105, 0.38);
+  --af-deny: #be123c;
+  --af-deny-solid: #e11d48;
+  --af-deny-bg: rgba(244, 63, 94, 0.1);
+  --af-deny-line: rgba(225, 29, 72, 0.38);
+  --af-warn: #92400e;
+  --af-warn-solid: #d97706;
+  --af-warn-bg: rgba(245, 158, 11, 0.14);
+  --af-warn-line: rgba(217, 119, 6, 0.42);
+  --af-card-top: #ffffff;
+  --af-card-bottom: #fcfcfd;
+  --af-card-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 10px 28px -18px rgba(16, 24, 40, 0.22);
+  --af-glow: rgba(11, 13, 18, 0.035);
+  --af-wordmark-fill: rgba(11, 13, 18, 0.04);
+  --af-wordmark-stroke: rgba(11, 13, 18, 0.14);
+  --af-wordmark-glow-fill: rgba(11, 13, 18, 0.075);
+  --af-wordmark-glow-stroke: rgba(11, 13, 18, 0.36);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-canvas);
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Custom sleek scrollbars */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--af-tint) 14%, transparent);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--af-tint) 26%, transparent);
+  }
+}
+
+@layer components {
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 15px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+
+  /* Precision dark bento panel with subtle top specular hairline */
+  .card {
+    position: relative;
+    background: linear-gradient(180deg, var(--af-card-top) 0%, var(--af-card-bottom) 100%);
+    border: 1px solid var(--color-line);
+    border-radius: 14px;
+    box-shadow: var(--af-card-shadow);
+    transition: border-color 220ms var(--ease-instrument);
+  }
+
+  .card-interactive:hover {
+    border-color: var(--color-line-strong);
+  }
+
+  /* Architectural blueprint dot-matrix substrate for the microkernel stage */
+  .blueprint-grid {
+    background-color: var(--af-well);
+    background-image:
+      radial-gradient(color-mix(in oklab, var(--af-tint) 9%, transparent) 1px, transparent 1px),
+      linear-gradient(to right, color-mix(in oklab, var(--af-tint) 2.5%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in oklab, var(--af-tint) 2.5%, transparent) 1px, transparent 1px);
+    background-size: 20px 20px, 80px 80px, 80px 80px;
+    background-position: -1px -1px;
+  }
+
+  /* Subtle hairline keyboard key cap */
+  .kbd-cap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 4px;
+    border: 1px solid color-mix(in oklab, var(--af-tint) 16%, transparent);
+    background: color-mix(in oklab, var(--af-tint) 5%, transparent);
+    box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--af-tint) 12%, transparent);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1;
+    color: var(--color-ink-soft);
+  }
+}
+
+/* Luminous pulse & shimmer keyframes */
+@keyframes af-shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+@keyframes af-beam-dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes af-scanline {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(220%);
+    opacity: 0;
+  }
+}
+
+@keyframes af-pulse-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.af-btn-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.af-btn-shimmer:hover:not(:disabled)::after {
+  animation: af-shimmer 750ms var(--ease-instrument) forwards;
+}
+
+.af-dash-flow {
+  animation: af-beam-dash 900ms linear infinite;
+}
+
+.af-pulse-ring {
+  animation: af-pulse-ring 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-btn-shimmer::after,
+  .af-dash-flow,
+  .af-pulse-ring {
+    animation: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ------------------------------------------------------------------ landing effects */
+
+/* Fine square grid; colour follows the theme through --af-tint. */
+.af-grid-bg {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--af-tint) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--af-tint) 7%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+.af-dots-bg {
+  background-image: radial-gradient(color-mix(in oklab, var(--af-tint) 13%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.af-fade-top {
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 35%, transparent 100%);
+}
+.af-fade-x {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+}
+.af-wordmark-fade {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 40%, rgba(0, 0, 0, 0.35) 74%, transparent 98%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 40%, rgba(0, 0, 0, 0.35) 74%, transparent 98%);
+}
+.af-wordmark-spot {
+  -webkit-mask-image: radial-gradient(240px circle at var(--wx, 50%) var(--wy, 45%), #000 0%, transparent 72%);
+  mask-image: radial-gradient(240px circle at var(--wx, 50%) var(--wy, 45%), #000 0%, transparent 72%);
+}
+
+/* Cursor-tracking 1px specular border highlight for bento Spotlight cells. */
+.af-spotlight-border {
+  padding: 1px;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in oklab, var(--af-tint) 30%, transparent),
+    transparent 68%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* Light pulses travelling along grid lines. */
+@keyframes af-beam-x {
+  from { transform: translateX(-160px); }
+  to { transform: translateX(1600px); }
+}
+@keyframes af-beam-y {
+  from { transform: translateY(-160px); }
+  to { transform: translateY(900px); }
+}
+.af-beam-x {
+  position: absolute;
+  height: 1px;
+  width: 160px;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--af-tint) 55%, transparent), transparent);
+  animation: af-beam-x 7s linear infinite;
+}
+.af-beam-y {
+  position: absolute;
+  width: 1px;
+  height: 140px;
+  background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--af-tint) 45%, transparent), transparent);
+  animation: af-beam-y 6s linear infinite;
+}
+
+/* Endless ticker. The track holds the list twice and slides by half its width. */
+@keyframes af-marquee {
+  to { transform: translateX(-50%); }
+}
+.af-marquee {
+  animation: af-marquee 45s linear infinite;
+}
+.af-marquee-wrap:hover .af-marquee {
+  animation-play-state: paused;
+}
+
+/* Rotating light around a card's border. */
+@property --af-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes af-spin {
+  to { --af-angle: 360deg; }
+}
+.af-border-beam {
+  position: relative;
+  isolation: isolate;
+}
+.af-border-beam::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--af-angle), transparent 0 72%, color-mix(in oklab, var(--af-tint) 40%, transparent) 86%, color-mix(in oklab, var(--af-tint) 70%, transparent) 92%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: af-spin 7s linear infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-beam-x,
+  .af-beam-y {
+    display: none;
+  }
+  .af-marquee,
+  .af-border-beam::before {
+    animation: none !important;
+  }
+}
+
+/* Applied for one frame while the theme flips so 200+ transitions don't animate at once. */
+.af-theme-switching,
+.af-theme-switching * {
+  transition: none !important;
+}
