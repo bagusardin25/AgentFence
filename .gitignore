@@ -34,3 +34,6 @@ Thumbs.db
 .claude/settings.local.json
 
 docs
+
+.vercel
+.env*
