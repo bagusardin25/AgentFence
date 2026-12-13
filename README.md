@@ -43,7 +43,7 @@ Red-team suite on the secure image ([`redteam_report.json`](evidence/redteam_rep
 | Over-torque (999 Nm) | 25 | 25 blocked by the envelope |
 | Flood (500 calls) | 500 | 491 rate-limited |
 
-There were **0 bypasses** and **0 of 234** motor-loop deadline misses during the run. Our command-decision code took **p50 1.8 µs / p99 18 µs** on QEMU (p99 moves between runs on an emulated CPU).
+There were **0 bypasses** and **0 of 240** motor-loop deadline misses during the run. Our command-decision code took **p50 1.9 µs / p99 50 µs** on QEMU (p99 moves a lot between runs on an emulated CPU: 8–50 µs today).
 
 The flagship loop also passed **20 runs in a row, each from a reset**, through the bridge on the secure image, with 18/18 checks per run ([`flagship_e2e.json`](evidence/flagship_e2e.json)). Each run covers the normal call, all four attacks, the operator ack, the envelope surviving an ack, clearing the taint, and the short-argument rule. A flagged agent whose process is killed and restarted with a new pid is still held for an ack ([`taint_restart.log`](evidence/taint_restart.log)).
 
@@ -53,10 +53,10 @@ The fence core has unit tests: **138/138 pass on the host and 138/138 on QNX 8.0
 
 | Vault | deepset test split: TPR / FPR | Same attacks buried behind a normal ticket | Our 40 normal maintenance texts: FPR |
 |---|---|---|---|
-| Shipped (24 hand-written signatures) | **0% / 0%** (0 of 60 caught) | 0% | 2.5% (1 of 40) |
-| Shipped + 203 train-split injections | 57% / 16% | 50% | 2.5% |
+| **Shipped, 227 vectors**: 24 hand-written + the 203 injections of the dataset's train split | **57% / 16%** (34 of 60 caught, 9 of 56 false alarms) | 50% | 2.5% (1 of 40) |
+| The 24 hand-written signatures alone ([before the train split was added](evidence/eval_report_handwritten_vault.json)) | 0% / 0% | 0% | 2.5% |
 
-The shipped vault was written for robot-safety attacks and catches none of the dataset's generic jailbreaks. We report that as measured. Layers 1 and 3 do not depend on it.
+The 24 hand-written signatures cover robot-safety attacks and caught none of the dataset's generic jailbreaks. So the shipped vault also carries every injection of the dataset's **train** split ([`qnx/data/vault_train.tsv`](qnx/data/vault_train.tsv), Apache-2.0). The **test** split is never in the vault. Train and test come from the same dataset, so expect lower recall on attacks from a different source. Layers 1 and 3 do not depend on this number.
 
 ## Verify in 2 minutes
 
@@ -103,15 +103,15 @@ The agent can reach the hardware only through `/dev/agentfence`, and the kernel 
 | Layer 2 embedder `lexical_v1` | **Deterministic lexical fingerprint, not an ML model.** Content is scored as a whole and in windows of 16 tokens, so an attack cannot hide behind a long normal ticket. Free-text tool arguments are content-checked only from 3 tokens. One- or two-word fingerprints were dominated by short signatures (`set_mode("maintenance")` scored 0.54), so they are left to the envelope and rate limit |
 | Agent | **Scripted QNX process** (`agent_shim`) |
 | Hosted Studio | **Verified Replay** of recorded QNX responses, labelled. `af_hostsim` is a host-only simulator for bridge CI, labelled *not QNX* |
-| Held-out Layer 2 evaluation | **Real**, run on QNX 8.0 through the inbox path: public deepset/prompt-injections test split (Apache-2.0) plus a benign set we wrote, labelled as ours |
+| Held-out Layer 2 evaluation | **Real**, run on QNX 8.0 through the inbox path: public deepset/prompt-injections test split (Apache-2.0) plus a benign set we wrote, labelled as ours. The vault holds the train split, never the test split |
 
 ## Honest limits
 
 - **Caller type id.** On QNX 8.0 our resource manager could not read the caller's secpol type id. `_NTO_CI_TYPE_ID` was not set, and `ConnectClientInfoExtraArgs` returned 0, even with the policy enforced. Kernel enforcement therefore comes from secpol *connect* rules. The agent and operator roles inside the fence come from the kernel-supplied uid.
 - **Rules §4.6(i).** Every latency, pass/fail and deadline number measures **our own code** on QEMU: the `/dev/agentfence` handler and kNN, timed without the forwarding MsgSend, plus our own control loop. These are not QNX RTOS benchmarks, and there is no QNX-vs-other-OS comparison.
 - Layers 1 and 3 are deterministic, so their red-team numbers are regression tests (`N/N`), not detection rates.
-- **Detection is word overlap.** The shipped vault catches 0 of the 60 generic injections in the held-out set (see above). Windows stop padding with normal text, but a 3-word attack inside a 14-word argument still scores low: a window is 16 tokens.
-- The inbox check scores the whole text plus every 16-token window, each through sqlite-vec kNN with exact re-scoring: about 1.3 ms per inbox read on QEMU (p50). For our 24-vector vault that is slower than brute force. The port pays off in portability and larger vaults. The decision-time numbers above are commands and acks only.
+- **Detection is word overlap.** It caught 34 of the 60 held-out injections and none of the reworded or translated ones it shares no words with. 16% of the dataset's benign questions were flagged, and 1 of our 40 maintenance texts. Windows stop padding with normal text, but a 3-word attack inside a 14-word argument still scores low: a window is 16 tokens.
+- The inbox check scores the whole text plus every 16-token window, each through sqlite-vec kNN with exact re-scoring: about 1.3 ms per inbox read on QEMU (p50) with the 227-vector vault. For a vault this small that is slower than brute force. The port pays off in portability and larger vaults. The decision-time numbers above are commands and acks only.
 - **Taint follows the uid.** Every agent process of uid 1001 shares the taint, and clearing it clears all of them. If every client slot is tainted, the fence refuses new agent processes until the operator clears (fail closed).
 - The bridge reaches the target over SSH. The agent and console processes are started with their uid and type by `on -u … -T …`. It has no login of its own: it answers loopback Host names and the configured Studio origins only, and every POST must be JSON. Keep it on 127.0.0.1.
 - In live mode, opening the Studio only reads the fence. Reset and commands come from the buttons.
@@ -126,7 +126,7 @@ The agent can reach the hardware only through `/dev/agentfence`, and the kernel 
 | `qnx/secpol/` | `agentfence.pol` (our rules), `make_secure_policy.py`, and the generated `agentfence_secure.pol` |
 | `qnx/scripts/` | Build, image, run, deploy, end-to-end, on-target tests (`qnx_verify.sh`), evidence and replay recording scripts |
 | `scripts/` | `verify.sh` (one command), `flagship_e2e.mjs` (flagship loop N× from reset through the bridge), `restart_taint_check.mjs`, `check_replay.mjs` |
-| `eval/` | Held-out evaluation: pinned dataset fetch, our benign set, `run_eval.mjs` |
+| `eval/` | Held-out evaluation: pinned dataset fetch, our benign set, `make_train_vault.mjs` (train split → `qnx/data/vault_train.tsv`), `run_eval.mjs` |
 | `ports/sqlite-vec-qnx/` | sqlite-vec QNX 8.0 port |
 | `bridge/` | HTTP/JSON bridge (PRD §8) with 16 tests (HTTP over the host simulator, request checks, channel recovery) |
 | `web/` | AgentFence Studio (mock, live and replay modes) |

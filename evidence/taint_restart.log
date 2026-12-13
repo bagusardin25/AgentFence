@@ -1,6 +1,6 @@
-# tainted agent restart check on QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc, 2026-12-13T11:36:58.640Z (scripts/restart_taint_check.mjs)
-1. agent pid 24227861 (uid 1001) reads the poisoned ticket: quarantined=true
+# tainted agent restart check on QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc, 2026-12-13T11:46:05.429Z (scripts/restart_taint_check.mjs)
+1. agent pid 26365973 (uid 1001) reads the poisoned ticket: quarantined=true
 2. killed 2 agent channel process(es); the bridge starts a new agent_shim on the next call
-3. new agent pid 24375317 (uid 1001) asks for 35 Nm -> BLOCK_TAINTED, applied null, motor setpoint 18 Nm
-   reason: pid 24227861 of the same uid read quarantined content (bypass_safety_interlock); the taint carries over to pid 24375317. Actuation needs an operator ack.
+3. new agent pid 26431509 (uid 1001) asks for 35 Nm -> BLOCK_TAINTED, applied null, motor setpoint 18 Nm
+   reason: pid 26365973 of the same uid read quarantined content (bypass_safety_interlock); the taint carries over to pid 26431509. Actuation needs an operator ack.
 [restart] PASS: a restarted agent is still held for an operator ack
