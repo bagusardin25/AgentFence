@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Resolve the theme before first paint so there is no light/dark flash. -->
+    <script>
+      (function () {
+        var theme = "dark";
+        try {
+          var pref = localStorage.getItem("af-theme");
+          theme = pref === "light" || pref === "dark" ? pref : window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        } catch (e) {}
+        document.documentElement.setAttribute("data-theme", theme);
+      })();
+    </script>
+    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#07080a" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="dark light" />
+    <title>AgentFence — a QNX 8.0 capability firewall for AI agents</title>
+    <meta
+      name="description"
+      content="AgentFence puts the QNX 8.0 microkernel between untrusted AI agents and physical hardware: kernel-enforced secpol channel rules, per-process taint tracking with sqlite-vec, and hard physical limits. Open source, offline, written in C."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="AgentFence — a QNX 8.0 capability firewall for AI agents" />
+    <meta
+      property="og:description"
+      content="Watch four attacks on a robot motor stop at four different layers: the QNX kernel, content taint tracking, the physical envelope and the rate limit."
+    />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body class="bg-canvas text-ink antialiased selection:bg-accent/30">
+    <noscript>AgentFence Studio needs JavaScript to run the interactive demo. The project README explains how to build and run it on QNX 8.0.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
