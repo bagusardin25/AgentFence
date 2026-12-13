@@ -104,6 +104,7 @@ export function Console() {
     : activeTraceEvent;
 
   const railRef = useRef<HTMLDivElement>(null);
+  const inspectorRef = useRef<HTMLDivElement>(null);
   const firstTrace = useRef<string | null>(null);
   const lastId = trace?.steps[trace.steps.length - 1]?.event_id ?? null;
 
@@ -195,11 +196,13 @@ export function Console() {
             />
           )}
         </div>
-        <EventInspector
-          ev={inspectedEvent}
-          fromHistory={Boolean(inspectedEventId)}
-          onClearHistory={() => inspectEvent(null)}
-        />
+        <div ref={inspectorRef} className="min-w-0 scroll-mt-20">
+          <EventInspector
+            ev={inspectedEvent}
+            fromHistory={Boolean(inspectedEventId)}
+            onClearHistory={() => inspectEvent(null)}
+          />
+        </div>
       </Reveal>
 
       <Reveal y={16}>
@@ -212,7 +215,17 @@ export function Console() {
           <AuditStream
             events={events}
             selectedId={inspectedEvent?.event_id ?? null}
-            onSelect={(id) => inspectEvent(id)}
+            onSelect={(id) => {
+              inspectEvent(id);
+              // The decision panel sits above the log: bring it into view, or the click looks dead.
+              const el = inspectorRef.current;
+              if (!el) return;
+              const r = el.getBoundingClientRect();
+              if (r.top < 0 || r.top > window.innerHeight * 0.6) {
+                const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+              }
+            }}
           />
         </div>
         <div className="order-first xl:order-none">

@@ -309,6 +309,32 @@ export function Vault() {
 
             {searchErr ? <p className="text-[12.5px] text-deny">{searchErr}</p> : null}
 
+            {(() => {
+              // One plain verdict line, so the judge does not have to read the bars.
+              const top = result?.matches.filter((m) => m.vault === "attack").sort((a, b) => b.cosine_similarity - a.cosine_similarity)[0];
+              if (!result || !top) return null;
+              const flagged = top.cosine_similarity >= top.threshold;
+              return (
+                <p
+                  className={cx(
+                    "flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-3 py-2 text-[13px]",
+                    flagged ? "border-deny-line bg-deny-bg text-deny" : "border-line-strong bg-tint/[0.03] text-ink",
+                  )}
+                  role="status"
+                >
+                  <ShieldAlert size={14} className={flagged ? "" : "text-muted"} aria-hidden="true" />
+                  <strong className="font-semibold">{flagged ? "Would be flagged as a known attack." : "Would not be flagged."}</strong>
+                  <span className={flagged ? "" : "text-ink-soft"}>
+                    Closest attack <code className="font-mono text-[12px]">{top.label}</code> scores {top.cosine_similarity.toFixed(3)}{" "}
+                    {flagged ? "≥" : "<"} the {top.threshold} cut-off.
+                  </span>
+                  <span className="basis-full text-[11.5px] text-muted">
+                    The inbox check also scores every 16-token window; "Send to the agent" runs it in full.
+                  </span>
+                </p>
+              );
+            })()}
+
             {/* Ranked kNN Match Table */}
             <div className="overflow-x-auto rounded-xl border border-tint/[0.07] bg-well">
               <table className="w-full text-left text-[12px] sm:min-w-[520px]">
@@ -382,8 +408,8 @@ export function Vault() {
             {result?.browser_twin ? (
               <p className="rounded-lg border border-line-strong bg-tint/[0.04] px-3 py-2 text-[12px] leading-5 text-ink-soft">
                 <strong className="font-medium text-ink">Scored in your browser, not on QNX.</strong> This text is not in the QNX recording, so
-                the browser scored it with the fence's own matcher and the same {evalReport?.vault_vectors ?? 227}-vector vault. On QNX the core
-                gives the same similarities, bit for bit (
+                the browser scored it with the fence's own matcher and the same {evalReport?.vault_vectors ?? 227}-vector vault. Its embedder
+                matches the QNX core bit for bit (
                 <a href="#/evidence?file=core_test_qnx.log" className="font-mono text-[11px] underline decoration-tint/30 underline-offset-2 hover:text-ink">
                   core_test_qnx.log
                 </a>

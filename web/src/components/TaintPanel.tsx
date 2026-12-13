@@ -1,6 +1,10 @@
-import { BadgeCheck, Eraser, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
+import { BadgeCheck, Eraser, FileText, Lock, RotateCcw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { motion } from "motion/react";
-import type { TaintState } from "../lib/types";
+import { useEffect, useState } from "react";
+import { api } from "../lib/api";
+import { evidenceAnchor } from "../lib/links";
+import { restartFacts } from "../lib/proof";
+import type { EvidenceBundle, TaintState } from "../lib/types";
 import { useStudio } from "../state/studio";
 import { isQnx, useSourceMode } from "../lib/useSourceMode";
 import { Button, Chip, cx, SectionTitle } from "./ui";
@@ -134,6 +138,56 @@ export function TaintPanel({ taint }: { taint: TaintState[] }) {
           </motion.li>
         ))}
       </ul>
+      <RestartProof />
     </section>
+  );
+}
+
+// The flag is keyed on the agent's kernel-supplied uid, not its pid: killing and restarting the
+// agent does not clear it. Shown from evidence/taint_restart.log, recorded on the secure image.
+function RestartProof() {
+  const [bundle, setBundle] = useState<EvidenceBundle | null>(null);
+  useEffect(() => {
+    api.evidence().then(setBundle, () => setBundle(null));
+  }, []);
+  const r = restartFacts(bundle);
+  if (!r) return null;
+  const steps = [
+    { icon: ShieldAlert, text: <>pid <span className="font-mono">{r.oldPid}</span> reads the poisoned ticket and is flagged</> },
+    { icon: RotateCcw, text: <>the agent is killed; a new one starts as pid <span className="font-mono">{r.newPid}</span></> },
+    {
+      icon: Lock,
+      text: (
+        <>
+          it asks for 35 Nm: <strong className="font-medium text-ink">{r.decision === "BLOCK_TAINTED" ? "still held for a human" : r.decision}</strong>
+          {r.motorNm != null ? <>, the motor stays at {r.motorNm} Nm</> : null}
+        </>
+      ),
+    },
+  ];
+  return (
+    <div className="border-t border-line bg-tint/[0.015] px-4 py-3.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="eyebrow">Restart test · recorded on QNX 8.0</p>
+        <a href={evidenceAnchor("taint_restart.log")} className="inline-flex items-center gap-1 font-mono text-[10.5px] text-ink-soft underline decoration-tint/30 underline-offset-2 hover:text-ink">
+          <FileText size={11} aria-hidden="true" />
+          taint_restart.log
+        </a>
+      </div>
+      <ol className="mt-2.5 space-y-1.5">
+        {steps.map((s, i) => {
+          const Icon = s.icon;
+          return (
+            <li key={i} className="flex items-start gap-2 text-[12px] leading-5 text-ink-soft">
+              <Icon size={13} className="mt-[3px] shrink-0 text-muted" aria-hidden="true" />
+              <span>{s.text}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-2 text-[11.5px] leading-5 text-muted">
+        The flag follows uid {r.uid}, which the kernel supplies. A new process of the same agent gets no clean slate.
+      </p>
+    </div>
   );
 }

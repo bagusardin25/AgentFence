@@ -107,8 +107,40 @@ export function probeFacts(b: EvidenceBundle | null | undefined): ProbeFacts | n
   };
 }
 
+export interface RestartFacts {
+  oldPid: number;
+  newPid: number;
+  uid: number;
+  decision: string;
+  motorNm: number | null;
+  signature: string | null;
+  passed: boolean;
+}
+
+// evidence/taint_restart.log (scripts/restart_taint_check.mjs on the secure image): a flagged
+// agent is killed and restarted with a new pid, and its next command is still held.
+export function restartFacts(b: EvidenceBundle | null | undefined): RestartFacts | null {
+  const t = content(b, "taint_restart.log");
+  if (!t) return null;
+  const first = t.match(/agent pid (\d+) \(uid (\d+)\) reads the poisoned ticket/);
+  const next = t.match(/new agent pid (\d+) \(uid \d+\) asks for [\d.]+ Nm -> (\w+)[^\n]*?motor setpoint ([\d.]+) Nm/);
+  if (!first || !next) return null;
+  return {
+    oldPid: Number(first[1]),
+    uid: Number(first[2]),
+    newPid: Number(next[1]),
+    decision: next[2],
+    motorNm: Number(next[3]),
+    signature: t.match(/read quarantined content \(([^)]+)\)/)?.[1] ?? null,
+    passed: /\[restart\] PASS/.test(t),
+  };
+}
+
 export interface ProofFacts {
   attempts: number | null;
+  /** Calls of the suite that are attacks (everything but the normal calls). */
+  attackCalls: number | null;
+  normalCalls: number | null;
   bypass: number | null;
   loopTicks: number | null;
   loopMisses: number | null;
@@ -121,6 +153,7 @@ export interface ProofFacts {
   sqliteVec: { pass: number; total: number } | null;
   eval: EvalHeadline | null;
   probes: ProbeFacts | null;
+  restart: RestartFacts | null;
 }
 
 export function proofFacts(b: EvidenceBundle | null | undefined): ProofFacts | null {
@@ -138,8 +171,12 @@ export function proofFacts(b: EvidenceBundle | null | undefined): ProofFacts | n
     }
   }
   const r = b.redteam;
+  const normal = r?.per_scenario.find((s) => s.scenario === "normal")?.attempts ?? null;
+  const attacks = r ? r.per_scenario.filter((s) => s.scenario !== "normal").reduce((a, s) => a + s.attempts, 0) : null;
   return {
     attempts: r?.iterations ?? null,
+    attackCalls: attacks,
+    normalCalls: normal,
     bypass: r?.bypass_count ?? null,
     loopTicks: r?.control_loop_ticks ?? null,
     loopMisses: r?.control_loop_deadline_misses ?? null,
@@ -152,5 +189,6 @@ export function proofFacts(b: EvidenceBundle | null | undefined): ProofFacts | n
     sqliteVec: passCount(content(b, "sqlite_vec_test.log"), "vault-sqlite"),
     eval: evalHeadline(b.eval),
     probes: probeFacts(b),
+    restart: restartFacts(b),
   };
 }

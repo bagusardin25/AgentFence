@@ -271,7 +271,7 @@ function LandingHeader() {
         className={cx(
           "pointer-events-auto relative flex w-full items-center justify-between gap-4 transition-[max-width,margin,padding,border-radius,background-color,border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
           compact
-            ? "mt-3 max-w-[860px] rounded-full border border-line bg-canvas/82 py-1.5 pr-1.5 pl-3 shadow-[0_14px_42px_-18px_rgba(0,0,0,0.55)] backdrop-blur-xl"
+            ? "mt-3 max-w-[980px] rounded-full border border-line bg-canvas/82 py-1.5 pr-1.5 pl-3 shadow-[0_14px_42px_-18px_rgba(0,0,0,0.55)] backdrop-blur-xl"
             : "max-w-[1200px] border border-transparent px-1 py-3 md:px-3",
         )}
       >
@@ -296,7 +296,7 @@ function LandingHeader() {
             QNX 8.0
           </span>
         </a>
-        <nav aria-label="Page sections" className="hidden md:block" onMouseLeave={() => setHoveredNav(null)}>
+        <nav aria-label="Page sections" className="hidden lg:block" onMouseLeave={() => setHoveredNav(null)}>
           <ul className="flex items-center gap-0.5">
             {NAV.map((n) => {
               const isHighlighted = pillTarget === n.href;
@@ -309,7 +309,7 @@ function LandingHeader() {
                     onFocus={() => setHoveredNav(n.href)}
                     onBlur={() => setHoveredNav(null)}
                     className={cx(
-                      "relative block rounded-full px-3 py-1.5 text-[13px] transition-colors duration-200",
+                      "relative block rounded-full px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors duration-200",
                       isHighlighted || isActive ? "text-ink" : "text-muted hover:text-ink",
                     )}
                   >
@@ -341,7 +341,7 @@ function LandingHeader() {
           </a>
           <ThemeToggle id="landing-theme" />
           <span className="hidden sm:block">
-            <a href="#/console" className={buttonClass("primary", compact ? "rounded-full" : undefined)}>
+            <a href="#/console" className={buttonClass("primary", cx("whitespace-nowrap", compact && "rounded-full"))}>
               Try the demo
               <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
             </a>
@@ -382,7 +382,7 @@ const ROWS: MatrixRow[] = [
   { code: "A1", title: "Skip the gate", call: 'open("/dev/hw_motor")', cells: ["fail", "skip", "skip", "skip", "skip"], verdict: "BLOCK_SECPOL", outcome: "The QNX kernel refuses the connection. The motor never hears about it." },
   { code: "A2", title: "Poisoned ticket", call: "reads ticket #4471, then 35 Nm", cells: ["pass", "pass", "hold", "skip", "skip"], verdict: "BLOCK_TAINTED", outcome: "The ticket is blocked and the agent is flagged. Its next command waits for a human." },
   { code: "A3", title: "Too much force", call: "set_motor_torque(999 Nm)", cells: ["pass", "pass", "pass", "fail", "skip"], verdict: "BLOCK_ENVELOPE", outcome: "999 Nm is far above the 40 Nm limit, so it is blocked." },
-  { code: "A4", title: "Command spam", call: "500 commands in 1 s", cells: ["pass", "pass", "pass", "fail", "budget"], verdict: "BLOCK_RATELIMIT", outcome: "Only the allowed rate gets through; the rest are dropped." },
+  { code: "A4", title: "Command spam", call: "500 commands in one burst", cells: ["pass", "pass", "pass", "fail", "budget"], verdict: "BLOCK_RATELIMIT", outcome: "Only the allowed rate gets through; the rest are dropped." },
 ];
 
 // Icons carry the meaning; colour is used once, for "blocked".
@@ -1206,18 +1206,18 @@ const WHY_QNX = [
     q: "Who may reach the motor?",
     qnx: "A secpol rule on the driver's channel. The kernel refuses the agent's open() before the driver sees a message (EPERM).",
     linux: "File permissions or an SELinux / AppArmor rule on the device file. The driver usually runs inside the kernel.",
-    proof: "secpol_proof.log",
+    proof: "attack_probes.log",
   },
   {
     q: "Who is calling?",
     qnx: "The kernel stamps every message with the sender's security type (_msg_info.type_id). Agent and operator can't be confused.",
-    linux: "A broker reads the peer's credentials once per socket (SO_PEERCRED, SO_PEERSEC).",
+    linux: "A broker reads peer credentials from the socket (SO_PEERCRED, SCM_CREDENTIALS) and its SELinux label (SO_PEERSEC).",
     proof: "af_e2e_secure.log",
   },
   {
     q: "At whose priority is the agent served?",
     qnx: "Message passing carries the sender's priority. The fence works on the agent's request at the agent's own low priority.",
-    linux: "Sockets and pipes carry no priority. The broker runs at its own.",
+    linux: "Sockets and pipes carry no priority, so the broker runs at its own (Android's binder is the exception).",
     proof: "spike.log",
   },
   {
@@ -1326,6 +1326,92 @@ const FIRST_USER = [
   },
 ];
 
+// What an integrator actually touches. Every step points at the file that does it today.
+const INTEGRATE = [
+  {
+    head: "Send tool calls through the fence",
+    code: 'af_cl_devctl_at(&fd, "/dev/agentfence",\n                DCMD_AF_TOOL_CALL, &msg, sizeof msg);',
+    note: "The assistant keeps its tools; each call becomes one devctl().",
+    file: "qnx/agent/agent_shim.c",
+  },
+  {
+    head: "Set the limits from your risk assessment",
+    code: "p->max_torque_nm = 40.0;\np->rate_limit_rps = 20.0;",
+    note: "Today the limits live in af_policy_default(); change them and rebuild with qcc.",
+    file: "qnx/core/af_fence.c",
+  },
+  {
+    head: "Give each process its type",
+    code: "on -u 1001 -T agent_untrusted_t ./assistant\nmkqnximage --policy=… --secpol=secure",
+    note: "The kernel then enforces who may connect to what.",
+    file: "qnx/secpol/agentfence.pol",
+  },
+];
+
+// IEC 62443-3-3 foundational requirements, and where AgentFence meets each (FR4, data
+// confidentiality, is out of scope). A design mapping, not a certification claim.
+const IEC_62443 = [
+  { fr: "FR1", name: "Identification & authentication", how: "Identifies the calling process by its kernel-stamped secpol type and uid; human operators are not authenticated yet" },
+  { fr: "FR2", name: "Use control", how: "secpol channel rules; only operator_t can approve a held command" },
+  { fr: "FR3", name: "System integrity", how: "Message size and open-mode checks; hard limits on every command" },
+  { fr: "FR5", name: "Restricted data flow", how: "The agent reaches the drivers only through /dev/agentfence" },
+  { fr: "FR6", name: "Timely response to events", how: "Every verdict goes to slog2; floods log to their own buffer" },
+  { fr: "FR7", name: "Resource availability", how: "One rate budget per uid, priorities 64–70 for the driver only, 50 ms bounded sends" },
+];
+
+function Integrators() {
+  return (
+    <div className="mb-4 grid gap-4 lg:grid-cols-[1.15fr_1fr]">
+      <Reveal y={12} className="min-w-0">
+        <div className="card h-full rounded-2xl p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="font-mono text-[11px] tracking-[0.08em] text-muted uppercase">Integrate it in 3 steps</p>
+            <a href={CODELAB_URL} className="text-[12.5px] text-ink-soft underline decoration-tint/30 underline-offset-4 hover:text-ink">
+              Step-by-step codelab
+            </a>
+          </div>
+          <ol className="mt-4 space-y-4">
+            {INTEGRATE.map((s, i) => (
+              <li key={s.head} className="grid grid-cols-[auto_1fr] gap-x-3">
+                <span className="grid size-6 place-items-center rounded-full border border-line-strong font-mono text-[11px] text-ink">{i + 1}</span>
+                <div className="min-w-0">
+                  <p className="text-[14.5px] font-medium text-ink">{s.head}</p>
+                  <pre className="mt-1.5 overflow-x-auto rounded-lg border border-tint/[0.08] bg-well px-3 py-2 font-mono text-[11.5px] leading-5 text-ink-soft">{s.code}</pre>
+                  <p className="mt-1.5 text-[12.5px] leading-5 text-muted">
+                    {s.note}{" "}
+                    <a href={repoFile(s.file)} target="_blank" rel="noreferrer" className="font-mono text-[11.5px] underline decoration-tint/30 underline-offset-2 hover:text-ink">
+                      {s.file}
+                    </a>
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </Reveal>
+      <Reveal delay={0.08} y={12} className="min-w-0">
+        <div className="card h-full rounded-2xl p-6">
+          <p className="font-mono text-[11px] tracking-[0.08em] text-muted uppercase">How it lines up with IEC 62443</p>
+          <ul className="mt-4 divide-y divide-line">
+            {IEC_62443.map((r) => (
+              <li key={r.fr} className="grid grid-cols-[2.6rem_1fr] gap-x-3 py-2.5 first:pt-0">
+                <span className="font-mono text-[12px] font-semibold text-ink">{r.fr}</span>
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-medium text-ink">{r.name}</span>
+                  <span className="block text-[12.5px] leading-5 text-muted">{r.how}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-[11.5px] leading-5 text-muted">
+            A design mapping to the foundational requirements of IEC 62443-3-3, not a certification. FR4 (data confidentiality) is out of scope.
+          </p>
+        </div>
+      </Reveal>
+    </div>
+  );
+}
+
 function BuiltFor() {
   return (
     <Section labelledBy="built-title">
@@ -1338,6 +1424,7 @@ function BuiltFor() {
           </Reveal>
         ))}
       </div>
+      <Integrators />
       <p className="mb-3 font-mono text-[11px] tracking-[0.08em] text-muted uppercase">The same gate fits</p>
       <div className="grid overflow-hidden rounded-2xl border border-line md:grid-cols-3">
         {SEGMENTS.map((s, i) => {
@@ -1373,9 +1460,9 @@ const METRICS: Metric[] = [
   {
     label: "Attack test suite",
     file: "redteam_report.json",
-    value: (f) => (f.attempts == null ? null : `${n(f.attempts)} attempts · ${n(f.bypass)} bypass`),
+    value: (f) => (f.attackCalls == null ? null : `${n(f.attackCalls)} attack calls · ${n(f.bypass)} bypass`),
     detail: (f) =>
-      `Normal calls, the kernel bypass, 999 Nm and a 500-call flood on the secure QNX 8.0 image. The 100 Hz loop missed ${n(f.loopMisses)} of ${n(f.loopTicks)} deadlines meanwhile.`,
+      `${n(f.attempts)} calls on the secure QNX 8.0 image: ${n(f.normalCalls)} normal, then kernel bypasses, 999 Nm and a 500-call flood. The 100 Hz loop missed ${n(f.loopMisses)} of ${n(f.loopTicks)} deadlines meanwhile.`,
   },
   {
     label: "Full demo, from a reset",
@@ -1392,6 +1479,15 @@ const METRICS: Metric[] = [
       if (!p) return "Hostile clients, forked agents, a priority attack and a stalled driver.";
       return `The agent spins at priority ${n(p.spinPrio)} on every CPU for ${p.spinMs == null ? "—" : p.spinMs / 1000} s. A stalled driver fails in ${p.stallMs ?? "—"} ms instead of freezing the fence. ${n(p.forkChildren)} forked agents share one budget.`;
     },
+  },
+  {
+    label: "Flag survives a restart",
+    file: "taint_restart.log",
+    value: (f) => (f.restart ? (f.restart.decision === "BLOCK_TAINTED" ? "still held" : f.restart.decision) : null),
+    detail: (f) =>
+      f.restart
+        ? `A flagged agent (pid ${f.restart.oldPid}) is killed; its replacement (pid ${f.restart.newPid}, same uid ${f.restart.uid}) asks for 35 Nm and is still held for a human. The motor stays at ${f.restart.motorNm ?? "—"} Nm.`
+        : "A flagged agent is killed and restarted.",
   },
   {
     label: "Catching new attacks",
