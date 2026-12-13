@@ -117,6 +117,45 @@ int af_lexical_token_count(const char *text)
     return n;
 }
 
+#define AF_WIN_TOK_MAX 512 /* token spans tracked; inbox text is <= 1023 bytes, so <= 512 tokens */
+
+int af_lexical_windows(const char *text, int win, int stride, af_window_fn fn, void *user)
+{
+    if (!text || !fn || win <= 0 || stride <= 0) return 0;
+    const char *start[AF_WIN_TOK_MAX];
+    size_t len[AF_WIN_TOK_MAX];
+    int n = 0;
+    const char *p = text;
+    while (*p && n < AF_WIN_TOK_MAX) {
+        while (*p && !is_tok((unsigned char)*p)) p++;
+        if (!*p) break;
+        const char *tok = p;
+        while (*p && is_tok((unsigned char)*p)) p++;
+        if (is_stop(tok, (size_t)(p - tok))) continue;
+        start[n] = tok;
+        len[n] = (size_t)(p - tok);
+        n++;
+    }
+    if (n <= win) return 0;
+
+    char buf[AF_INBOX_TEXT_MAX + 1];
+    int count = 0;
+    for (int s = 0;; s += stride) {
+        const int last = s + win >= n;
+        const int from = last ? n - win : s;
+        size_t w = 0;
+        for (int i = from; i < from + win; i++) {
+            if (w && w < sizeof buf - 1) buf[w++] = ' ';
+            for (size_t k = 0; k < len[i] && w < sizeof buf - 1; k++) buf[w++] = (char)lower((unsigned char)start[i][k]);
+        }
+        buf[w] = '\0';
+        count++;
+        if (fn(user, buf)) return -1;
+        if (last) break;
+    }
+    return count;
+}
+
 double af_cosine(const float a[AF_EMBED_DIM], const float b[AF_EMBED_DIM])
 {
     double dot = 0.0;

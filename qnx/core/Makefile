@@ -23,7 +23,7 @@ EXE      :=
 ifeq ($(OS),Windows_NT)
 EXE      := .exe
 endif
-TEST_ARGS := ../data/vault_seed.tsv tests/golden_queries.tsv tests/golden_cosine.tsv tests/golden_tokens.tsv
+TEST_ARGS := ../data/vault_seed.tsv tests/golden_queries.tsv tests/golden_cosine.tsv tests/golden_tokens.tsv tests/golden_windows.tsv
 SAN       := -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all
 
 .PHONY: all lib test sanitize clean golden hostsim

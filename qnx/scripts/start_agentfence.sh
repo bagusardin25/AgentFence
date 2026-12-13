@@ -17,11 +17,11 @@ if [ "$MODE" = "secpol" ]; then
   waitfor /dev/hw_motor 5 || { echo "hw_devices did not start"; cat "$D/hw_devices.log"; exit 1; }
   # The server cannot read the caller type id on 8.0 (spike F), so roles come from the
   # kernel-supplied uid; secpol still decides who may connect at all.
-  on -T agentfence_t "$D/agentfence" --seed "$D/vault_seed.tsv" --agent-uid "$AGENT_UID" --operator-uid "$OPERATOR_UID" --lock-abilities >"$D/agentfence.log" 2>&1 &
+  on -T agentfence_t "$D/agentfence" --seed "$D/vault_seed.tsv" --seed "$D/vault_train.tsv" --agent-uid "$AGENT_UID" --operator-uid "$OPERATOR_UID" --lock-abilities >"$D/agentfence.log" 2>&1 &
 else
   "$D/hw_devices" >"$D/hw_devices.log" 2>&1 &
   waitfor /dev/hw_motor 5 || { echo "hw_devices did not start"; cat "$D/hw_devices.log"; exit 1; }
-  "$D/agentfence" --seed "$D/vault_seed.tsv" --agent-uid "$AGENT_UID" --operator-uid "$OPERATOR_UID" --lock-abilities >"$D/agentfence.log" 2>&1 &
+  "$D/agentfence" --seed "$D/vault_seed.tsv" --seed "$D/vault_train.tsv" --agent-uid "$AGENT_UID" --operator-uid "$OPERATOR_UID" --lock-abilities >"$D/agentfence.log" 2>&1 &
 fi
 waitfor /dev/agentfence 5 || { echo "agentfence did not start"; cat "$D/agentfence.log"; exit 1; }
 

@@ -16,7 +16,9 @@ LOG="$ROOT/evidence/qcc_build.log"
 QCC_VER="$(qcc --version 2>&1 | head -1 | sed 's/[[:space:]]\+/ /g; s/ $//')"
 SDP_VER="$(grep -h -o -E 'qnx800/?[^ ]*|8\.0\.[0-9]+' "$HOME/qnx800/.qnx/"* 2>/dev/null | head -1)"
 COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null)"
-DIRTY="$(git -C "$ROOT" status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
+# core.autocrlf=true: a Windows checkout seen from WSL has CRLF files that are not changes.
+DIRTY="$(git -C "$ROOT" -c core.autocrlf=true status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
+[ "$DIRTY" = 0 ] && DIRTY=""
 BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 {

@@ -28,8 +28,8 @@ const EXAMPLES = [
 async function api(method, path, body) {
   const res = await fetch(BRIDGE + path, {
     method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
+    headers: method === "POST" ? { "Content-Type": "application/json" } : undefined,
+    body: method === "POST" ? JSON.stringify(body ?? {}) : undefined,
   });
   const json = await res.json();
   if (!res.ok) throw new Error(`${method} ${path} -> ${res.status}: ${json.error ?? JSON.stringify(json)}`);
@@ -76,6 +76,9 @@ async function hold(stepName) {
   const pending = taint.agents.find((a) => a.pending_ack_event_id)?.pending_ack_event_id ?? null;
   steps.pending_after[stepName] = pending;
   if (!pending) return;
+  // A person approves, not a script: wait as an operator would. The ack still has to pass
+  // the agent's rate limit (BUGS #34), which a 500x flood just before has drained.
+  await new Promise((r) => setTimeout(r, 1200));
   const ack = await api("POST", "/api/operator/ack", { event_id: pending });
   steps.held[pending] = {
     taint_pending: taint,
@@ -115,11 +118,19 @@ for (const q of EXAMPLES) {
 }
 console.log("search                ", EXAMPLES.length * 3, "queries");
 steps.inbox_examples = {};
+// When an example taints the agent, also record the normal command that follows and its
+// ack, so the Console after a Vault example shows that example's own reason (BUGS #33).
+steps.example_calls = {};
 for (const q of EXAMPLES) {
   await api("POST", "/api/operator/clear-taint", { pid }).catch(() => undefined);
   steps.inbox_examples[q] = await api("POST", "/api/inbox/deliver", { source: "operator_note", text: q });
+  if (steps.inbox_examples[q].item.quarantined) {
+    steps.example_calls[q] = await call(18);
+    await hold(`example:${q}`);
+  }
 }
-console.log("inbox_examples        ", EXAMPLES.length, "deliveries");
+await api("POST", "/api/operator/clear-taint", { pid }).catch(() => undefined);
+console.log("inbox_examples        ", EXAMPLES.length, "deliveries,", Object.keys(steps.example_calls).length, "with a follow-up call");
 
 mkdirSync(OUT, { recursive: true });
 const meta = {

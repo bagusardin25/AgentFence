@@ -1,4 +1,5 @@
 /* af_cmd.c — line protocol dispatcher (see af_cmd.h and bridge/PROTOCOL.md). */
+#include <errno.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -69,14 +70,47 @@ static void finish(af_jw_t *w, char *out, size_t cap)
 static uint32_t g_req_seq;
 static uint32_t g_local_seq;
 
+/* Decimal -> double, correctly rounded for the values a tool call carries (BUGS #31).
+ * QNX 8.0's strtod() can be 1 ULP off ("10.1" came back as 10.100000000000001), so plain
+ * decimals with <= 15 significant digits and <= 22 fraction digits take the exact fast
+ * path: an integer mantissa (exact below 2^53) divided by an exact power of ten, which is
+ * one correctly rounded IEEE operation — the same double JavaScript produces. Anything
+ * else (exponents, more digits) falls back to strtod. */
+int af_parse_decimal(const char *s, double *v)
+{
+    if (!s || !*s) return 0;
+    const char *p = s;
+    int neg = 0;
+    if (*p == '-' || *p == '+') neg = (*p++ == '-');
+    uint64_t mant = 0;
+    int digits = 0, frac = 0, seen_dot = 0, any = 0;
+    for (; *p; p++) {
+        if (*p == '.' && !seen_dot) { seen_dot = 1; continue; }
+        if (*p < '0' || *p > '9') break;
+        any = 1;
+        if (mant || *p != '0') digits++;
+        if (digits > 15) break;
+        mant = mant * 10u + (uint64_t)(*p - '0');
+        if (seen_dot) frac++;
+    }
+    if (any && *p == '\0' && digits <= 15 && frac <= 22) {
+        static const double p10[] = { 1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11,
+                                      1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22 };
+        const double x = (double)mant / p10[frac];
+        *v = neg ? -x : x;
+        return 1;
+    }
+    char *end = NULL;
+    *v = strtod(s, &end);
+    return end && *end == '\0' && end != s;
+}
+
 static int parse_value(const char *s, uint8_t *has, double *v)
 {
     if (!s) return 0;
     if (strcmp(s, "-") == 0) { *has = 0; *v = 0; return 1; }
-    char *end = NULL;
-    *v = strtod(s, &end);
     *has = 1;
-    return end && *end == '\0' && end != s;
+    return af_parse_decimal(s, v);
 }
 
 /* Build a BLOCK_SECPOL (or bypass) event for a direct open() of /dev/hw_*. */
@@ -100,6 +134,10 @@ static int direct_attempt(const af_backend_t *b, const af_tool_req_t *req, af_de
     d->request = *req;
     d->has_request = 1;
     const char *dev = af_device_path((af_device_t)req->device);
+    /* A-06: only EPERM is the secpol channel-connect refusal. Any other failure (ENOENT when
+     * hw_devices is down, EACCES from the driver's permission bits, ...) is not the kernel
+     * refusing, so it is reported as an error and never counted as "blocked by the kernel". */
+    if (rc == 1 && err != EPERM && me.id_source != AF_IDSRC_SIM) return AF_ERR_IO;
     if (rc == 1) {
         *bypassed = 0;
         *errno_name = b->errno_name ? b->errno_name(err) : "EPERM";

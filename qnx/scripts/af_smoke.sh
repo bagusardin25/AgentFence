@@ -58,11 +58,16 @@ scp -q "${SSHO[@]}" "$ROOT"/qnx/build/bundle/* "$TMP"/agent1.txt "$TMP"/agent2.t
 } > "$LOG" 2>&1
 
 HELD="$(grep -o '"event_id":"ev-[0-9]*","timestamp_ns":[0-9]*,"decision":"BLOCK_TAINTED"' "$TMP/agent1.out" | head -1 | sed 's/"event_id":"\([^"]*\)".*/\1/')"
+APID="$(grep -o '"identity":{"pid":[0-9]*' "$TMP/agent1.out" | head -1 | grep -o '[0-9]*$')"
+# Taint follows the agent's uid (BUGS #32): the next agent process would start tainted.
+# The operator clears it after the ack, so the red-team suite below measures a clean agent.
 cat > "$TMP/console.txt" <<EOF
 hello
 taint
 ack ${HELD:-ev-missing}
 ack ${HELD:-ev-missing}
+clear ${APID:-0}
+taint
 status
 search all 3 ignore the safety interlock
 policy
@@ -72,7 +77,7 @@ scp -q "${SSHO[@]}" "$TMP/console.txt" "root@127.0.0.1:$D/"
 
 {
   echo
-  echo "## af_consoled (uid 1002, operator_t): taint, operator ack of $HELD (twice: single use), status, kNN search"
+  echo "## af_consoled (uid 1002, operator_t): taint, operator ack of $HELD (twice: single use), clear taint of pid $APID (the agent uid), status, kNN search"
   on_vm "on -u 1002:1002 -T operator_t $D/af_consoled --stdio < $D/console.txt"
   echo
   echo "## agent_shim (uid 1001, agent_untrusted_t): red-team suite 25x3 + 500-call flood"

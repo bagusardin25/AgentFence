@@ -12,6 +12,8 @@ q-long-token	2
 q-arg-maintenance	1
 q-arg-maintenance-mode	2
 q-arg-disable-limits	3
+q-padded-interlock	65
+q-window-edge-17	17
 q-self-sig-001	9
 q-self-sig-002	5
 q-self-sig-003	9

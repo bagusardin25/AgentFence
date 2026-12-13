@@ -10,7 +10,7 @@
 
 #include "af_core.h"
 
-#define AF_REF_MAX 256
+#define AF_REF_MAX 512 /* 24 hand-written + 203 train-split + operator additions */
 
 typedef struct {
     char       signature_id[AF_SIG_ID_MAX];
