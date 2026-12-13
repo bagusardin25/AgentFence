@@ -210,7 +210,7 @@ struct win_ctx { char got[64][AF_INBOX_TEXT_MAX + 1]; int n; };
 static int collect_window(void *user, const char *w)
 {
     struct win_ctx *c = user;
-    if (c->n < 64) snprintf(c->got[c->n], sizeof c->got[c->n], "%s", w);
+    if (c->n < 64) af_strlcpy(c->got[c->n], w, sizeof c->got[c->n]);
     c->n++;
     return 0;
 }
@@ -232,7 +232,7 @@ static void test_window_parity(const char *path)
         if (!t2) continue;
         *t1 = *t2 = '\0';
         if (strcmp(want_id, line) != 0) {
-            snprintf(want_id, sizeof want_id, "%s", line);
+            af_strlcpy(want_id, line, sizeof want_id);
             memset(&c, 0, sizeof c);
             const char *text = query_text(line);
             if (text) af_lexical_windows(text, AF_LEXICAL_WINDOW, AF_LEXICAL_STRIDE, collect_window, &c);
