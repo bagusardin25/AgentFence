@@ -3,7 +3,10 @@
 // web/public/replay/qnx_replay.json, made by qnx/scripts/record_replay.mjs; every body
 // is an unedited QNX response. This engine only picks which recorded response matches
 // the current request and state, and relabels source_mode to "verified_replay".
-// Anything that was not recorded is refused with a clear message, never simulated.
+// Anything that was not recorded is refused with a clear message, never simulated. One
+// labelled exception: a content-check search for text that was not recorded is scored in the
+// browser (browser_twin, source_mode "mock") with the same matcher and vault as the fence.
+import { MockEngine } from "../mocks/engine";
 import type {
   AgentToolRequest,
   CallResult,
@@ -114,6 +117,8 @@ export class ReplayEngine {
    */
   private session = { total: 0, blocked: 0, bypass: 0, torque: 0, psi: 0, lat: [] as number[], ticks: 0, misses: 0, cpu: null as number | null };
   private readonly base: string;
+  /** Browser copy of the fence's matcher, for content-check queries that were not recorded. */
+  private twin: MockEngine | null = null;
 
   constructor(base: string) {
     this.base = base.endsWith("/") ? base : base + "/";
@@ -320,7 +325,13 @@ export class ReplayEngine {
   async search(query: string, vault: Vault | "all", topK: number): Promise<SearchResult> {
     const s = await this.steps();
     const hit = Object.entries(s.search).find(([k]) => norm(k) === norm(query))?.[1]?.[vault];
-    if (!hit) throw new Error(NOT_RECORDED);
+    if (!hit) {
+      // Not recorded on QNX: score it in the browser with the same lexical_v1 embedder and the
+      // same 227-vector vault as the fence (core_test_qnx.log: cosines bit-identical, 936/936).
+      // Labelled as a browser result (source_mode "mock" + browser_twin), never as QNX.
+      this.twin ??= new MockEngine();
+      return { ...this.twin.search(query, vault, topK), browser_twin: true };
+    }
     const r = relabel(hit) as SearchResult;
     return { ...r, matches: r.matches.slice(0, topK) };
   }

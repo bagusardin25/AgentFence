@@ -50,6 +50,9 @@ interface StudioCtx {
   error: string | null;
   loading: boolean;
   inspectedEventId: string | null;
+  /** True once "Play all" has finished: the Console shows the "4 attacks → 4 gates" recap. */
+  recap: boolean;
+  dismissRecap: () => void;
   inspectEvent: (eventId: string | null) => void;
   run: (id: ScenarioId) => Promise<void>;
   playAll: () => Promise<void>;
@@ -79,6 +82,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [inspectedEventId, setInspectedEventId] = useState<string | null>(null);
+  const [recap, setRecap] = useState(false);
   const playing = useRef(false);
   const booted = useRef(false);
 
@@ -94,6 +98,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setBusy(label);
       setError(null);
       setInspectedEventId(null);
+      setRecap(false);
       try {
         await fn();
         await refresh();
@@ -211,6 +216,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     setBusy("play");
     setError(null);
     setInspectedEventId(null);
+    setRecap(false);
     try {
       await api.reset();
       setSuite(null);
@@ -239,6 +245,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         await refresh();
         await sleep(gap);
       }
+      setRecap(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -293,6 +300,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       error,
       loading,
       inspectedEventId,
+      recap,
+      dismissRecap: () => setRecap(false),
       inspectEvent: setInspectedEventId,
       run,
       playAll,
@@ -315,6 +324,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       error,
       loading,
       inspectedEventId,
+      recap,
       run,
       playAll,
       runSuite,

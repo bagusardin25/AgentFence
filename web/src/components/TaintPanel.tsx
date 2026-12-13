@@ -17,7 +17,7 @@ export function TaintPanel({ taint }: { taint: TaintState[] }) {
       <SectionTitle
         tag="GATE 2"
         title="Flagged agents"
-        hint={onQnx ? "tracked by QNX process ID" : "tracked by process ID"}
+        hint={onQnx ? "the flag follows the agent's uid, from the QNX kernel" : "the flag follows the agent's uid"}
       />
       <ul className="divide-y divide-line">
         {taint.length === 0 ? (
@@ -69,9 +69,9 @@ export function TaintPanel({ taint }: { taint: TaintState[] }) {
                 </div>
                 <span className="font-mono text-[10px] text-muted">
                   {onQnx
-                    ? "ID from QNX · iofunc_client_info_ext()"
+                    ? "pid + uid: iofunc_client_info_ext() · type: _msg_info.type_id"
                     : shown === "mock"
-                      ? "simulated ID · on QNX: iofunc_client_info_ext()"
+                      ? "simulated ID · on QNX the kernel supplies pid, uid and type"
                       : "simulated ID · host build, not QNX"}
                 </span>
               </div>

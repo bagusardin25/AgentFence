@@ -1,7 +1,8 @@
 import { Activity, Crosshair, Layers, ShieldCheck } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
-import { api } from "../lib/api";
+import { api, API_MODE } from "../lib/api";
+import { evalHeadline, pct, us } from "../lib/proof";
 import type { EvalReport, RedTeamSummary, SystemTelemetrySnapshot } from "../lib/types";
 import { NotMeasured, Skeleton, SourceChip } from "./ui";
 
@@ -43,9 +44,13 @@ function Kpi({
 export function KpiStrip({ t, suite }: { t: SystemTelemetrySnapshot | null; suite: RedTeamSummary | null }) {
   // Held-out eval (evidence/eval_report.json), null until it has been run.
   const [ev, setEv] = useState<EvalReport | null>(null);
+  // The red-team run on the secure image (evidence/redteam_report.json): the same latency numbers as the README.
+  const [report, setReport] = useState<RedTeamSummary | null>(null);
   useEffect(() => {
     api.eval().then(setEv, () => setEv(null));
+    if (API_MODE !== "live") api.evidence().then((b) => setReport(b.redteam), () => setReport(null));
   }, []);
+  const head = evalHeadline(ev);
   if (!t) {
     return (
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
@@ -59,7 +64,13 @@ export function KpiStrip({ t, suite }: { t: SystemTelemetrySnapshot | null; suit
   const attacks = suite?.per_scenario.filter((s) => s.scenario !== "normal") ?? [];
   const attempts = attacks.reduce((a, s) => a + s.attempts, 0);
   const blocked = attacks.reduce((a, s) => a + s.blocked, 0);
+  // Flood calls inside the rate budget are allowed on purpose; only a bypass is a failure.
+  const flood = attacks.find((s) => s.scenario === "flood");
+  const inBudget = flood ? flood.attempts - flood.blocked : 0;
   const stopRatio = t.total_requests > 0 ? (t.blocked_count / t.total_requests) * 100 : 0;
+  const lat = report ?? null;
+  const p99 = lat?.own_p99_us ?? t.own_p99_us;
+  const p50 = lat?.own_p50_us ?? t.own_p50_us;
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -91,7 +102,7 @@ export function KpiStrip({ t, suite }: { t: SystemTelemetrySnapshot | null; suit
             {t.blocked_count}
             <span className="text-[16px] font-normal text-muted">/{t.total_requests}</span>
           </span>
-          <span className="font-mono text-[11px] text-muted">stopped</span>
+          <span className="font-mono text-[11px] text-muted">stopped so far</span>
         </div>
       </Kpi>
 
@@ -103,8 +114,8 @@ export function KpiStrip({ t, suite }: { t: SystemTelemetrySnapshot | null; suit
         foot={
           suite ? (
             <>
-              stopped by QNX and the safety limits ·{" "}
-              <strong className="font-mono text-ink">{suite.bypass_count} bypass</strong>
+              {blocked} of {attempts} attack calls stopped
+              {inBudget > 0 ? <> · {inBudget} flood calls fit the rate budget, as designed</> : null}
             </>
           ) : (
             <>Click Run suite: 25× each attack + 500-call flood</>
@@ -114,10 +125,9 @@ export function KpiStrip({ t, suite }: { t: SystemTelemetrySnapshot | null; suit
         {suite ? (
           <div className="flex items-baseline gap-1.5">
             <span className="font-display text-[24px] leading-7 font-semibold tracking-[-0.03em] tabular text-ink">
-              {blocked}
-              <span className="text-[16px] font-normal text-muted">/{attempts}</span>
+              {suite.bypass_count}
             </span>
-            <span className="font-mono text-[11px] text-muted">blocked</span>
+            <span className="font-mono text-[11px] text-muted">bypasses in {attempts} attack calls</span>
           </div>
         ) : (
           <NotMeasured>not run yet</NotMeasured>
@@ -129,20 +139,21 @@ export function KpiStrip({ t, suite }: { t: SystemTelemetrySnapshot | null; suit
         icon={Crosshair}
         delay={0.1}
         foot={
-          ev ? (
+          head ? (
             <>
-              {ev.n_test_attack} unseen attacks, {ev.n_test_benign} normal texts · shipped vault · see Content check
+              {head.nAttack} unseen attacks, {head.nBenignPublic} normal questions (public dataset) · our maintenance texts:{" "}
+              {pct(head.fprOurs)} flagged
             </>
           ) : (
             <>Detection rate on attacks it has never seen before (TPR / FPR)</>
           )
         }
       >
-        {ev ? (
+        {head ? (
           <div className="flex items-baseline gap-1.5">
             <span className="font-display text-[24px] leading-7 font-semibold tracking-[-0.03em] tabular text-ink">
-              {(ev.tpr * 100).toFixed(0)}%
-              <span className="text-[16px] font-normal text-muted"> / {(ev.fpr * 100).toFixed(0)}%</span>
+              {pct(head.tpr)}
+              <span className="text-[16px] font-normal text-muted"> / {pct(head.fprPublic ?? ev?.fpr)}</span>
             </span>
             <span className="font-mono text-[11px] text-muted">TPR / FPR</span>
           </div>
@@ -155,11 +166,16 @@ export function KpiStrip({ t, suite }: { t: SystemTelemetrySnapshot | null; suit
         label="Speed of our code"
         icon={Activity}
         delay={0.15}
-        foot={<>Decision time (p99) and the {t.control_loop_hz} Hz motor-loop deadline. Our code only, not the QNX RTOS.</>}
+        foot={
+          <>
+            Decision time p99{p50 != null ? <> (p50 {us(p50)})</> : null}
+            {lat?.latency_samples ? <> over {lat.latency_samples} decisions</> : null}. Our code only, not the QNX RTOS.
+          </>
+        }
       >
-        {t.own_p99_us !== null ? (
+        {p99 != null ? (
           <span className="font-display text-[24px] leading-7 font-semibold tracking-[-0.03em] tabular text-ink">
-            {Math.round(t.own_p99_us * 10) / 10} <span className="font-mono text-[13px] font-normal text-muted">µs</span>
+            {Math.round(p99 * 10) / 10} <span className="font-mono text-[13px] font-normal text-muted">µs</span>
           </span>
         ) : (
           <NotMeasured>after the QNX run</NotMeasured>

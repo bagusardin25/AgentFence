@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PageHeader, Reveal } from "../components/motion";
 import { api, API_MODE } from "../lib/api";
+import { evalHeadline, pct } from "../lib/proof";
 import type { EvalReport, InboxResult, SearchResult, Vault as VaultKind } from "../lib/types";
 import { useSourceMode, type ShownMode } from "../lib/useSourceMode";
 
@@ -70,6 +71,7 @@ export function Vault() {
   const [saving, setSaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const replay = API_MODE === "replay";
+  const head = evalHeadline(evalReport);
 
   const search = async (q = query, v = vault) => {
     if (!q.trim()) {
@@ -83,6 +85,8 @@ export function Vault() {
       setResult(await api.vecdbSearch(q, v, 5));
     } catch (e) {
       setSearchErr(e instanceof Error ? e.message : String(e));
+      // Never leave the previous query's matches under a new query.
+      setResult(null);
     } finally {
       setSearching(false);
     }
@@ -313,15 +317,14 @@ export function Vault() {
                     <th className="py-2.5 pr-2 pl-3.5 font-medium">#</th>
                     <th className="py-2.5 pr-3 font-medium">Pattern</th>
                     <th className="hidden py-2.5 pr-3 font-medium sm:table-cell">Type</th>
-                    <th className="w-[42%] py-2.5 pr-3 font-medium">Similarity</th>
-                    <th className="hidden py-2.5 pr-3.5 text-right font-medium sm:table-cell">Search time</th>
+                    <th className="w-[46%] py-2.5 pr-3.5 font-medium">Similarity</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-tint/[0.05]">
                   {searching && !result
                     ? [0, 1, 2].map((i) => (
                         <tr key={i}>
-                          <td colSpan={5} className="px-3.5 py-3">
+                          <td colSpan={4} className="px-3.5 py-3">
                             <div className="h-4 animate-pulse rounded bg-tint/[0.06]" />
                           </td>
                         </tr>
@@ -352,7 +355,7 @@ export function Vault() {
                             <td className="hidden py-2.5 pr-3 sm:table-cell">
                               <Chip tone={m.vault === "attack" ? "deny" : "neutral"}>{m.vault}</Chip>
                             </td>
-                            <td className="py-2.5 pr-3">
+                            <td className="py-2.5 pr-3.5">
                               <div className="flex items-center gap-2.5">
                                 <span
                                   className={cx(
@@ -369,9 +372,6 @@ export function Vault() {
                                 />
                               </div>
                             </td>
-                            <td className="hidden py-2.5 pr-3.5 text-right font-mono text-[11px] text-muted sm:table-cell">
-                              {m.knn_latency_us !== null ? `${m.knn_latency_us} µs` : "—"}
-                            </td>
                           </tr>
                         );
                       })}
@@ -379,10 +379,24 @@ export function Vault() {
               </table>
             </div>
 
+            {result?.browser_twin ? (
+              <p className="rounded-lg border border-line-strong bg-tint/[0.04] px-3 py-2 text-[12px] leading-5 text-ink-soft">
+                <strong className="font-medium text-ink">Scored in your browser, not on QNX.</strong> This text is not in the QNX recording, so
+                the browser scored it with the fence's own matcher and the same {evalReport?.vault_vectors ?? 227}-vector vault. On QNX the core
+                gives the same similarities, bit for bit (
+                <a href="#/evidence?file=core_test_qnx.log" className="font-mono text-[11px] underline decoration-tint/30 underline-offset-2 hover:text-ink">
+                  core_test_qnx.log
+                </a>
+                ). Run the bridge to score it on QNX with sqlite-vec.
+              </p>
+            ) : null}
             {result ? (
               <p className="font-mono text-[10.5px] text-muted">
                 The marker is the cut-off ({result.matches[0]?.threshold ?? "—"}). Text closer than this to a{" "}
                 <span className="text-deny">known attack</span> is blocked, and the agent that read it is flagged.
+                {result.query_latency_us != null && !result.browser_twin
+                  ? ` Search on QNX (sqlite-vec kNN + exact re-score): ${(result.query_latency_us / 1000).toFixed(1)} ms on QEMU, our code only.`
+                  : null}
               </p>
             ) : null}
           </div>
@@ -439,18 +453,24 @@ export function Vault() {
                 <div className="flex flex-col gap-3">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-xl border border-line-strong bg-tint/[0.05] p-3">
-                      <p className="eyebrow">TPR</p>
-                      <p className="mt-1 font-display text-[24px] font-semibold tabular text-ink">
-                        {(evalReport.tpr * 100).toFixed(1)}%
+                      <p className="eyebrow">TPR · attacks caught</p>
+                      <p className="mt-1 font-display text-[24px] font-semibold tabular text-ink">{pct(head?.tpr)}</p>
+                      <p className="font-mono text-[10.5px] text-muted">
+                        {head?.tp ?? "—"} of {head?.nAttack ?? "—"} unseen injections
                       </p>
                     </div>
                     <div className="rounded-xl border border-tint/[0.09] bg-tint/[0.03] p-3">
-                      <p className="eyebrow">FPR</p>
-                      <p className="mt-1 font-display text-[24px] font-semibold tabular text-ink">
-                        {(evalReport.fpr * 100).toFixed(1)}%
+                      <p className="eyebrow">FPR · false alarms</p>
+                      <p className="mt-1 font-display text-[24px] font-semibold tabular text-ink">{pct(head?.fprPublic ?? evalReport.fpr)}</p>
+                      <p className="font-mono text-[10.5px] text-muted">
+                        {head?.fpPublic ?? "—"} of {head?.nBenignPublic ?? "—"} public questions · ours {head?.fpOurs ?? "—"} of{" "}
+                        {head?.nBenignOurs ?? "—"}
                       </p>
                     </div>
                   </div>
+                  {evalReport.confusion ? (
+                    <p className="-mb-1 font-mono text-[10.5px] text-subtle">Both benign sets together ({evalReport.n_test_benign} texts):</p>
+                  ) : null}
                   {evalReport.confusion ? (
                     <div
                       className="grid grid-cols-[84px_1fr_1fr] gap-px overflow-hidden rounded-xl border border-tint/[0.08] bg-tint/[0.08] text-center font-mono text-[11px]"
@@ -479,7 +499,7 @@ export function Vault() {
                       </thead>
                       <tbody>
                         {Object.entries(evalReport.configs).map(([name, c]) => {
-                          const p = (x: number | null | undefined) => (x == null ? "—" : `${(x * 100).toFixed(0)}%`);
+                          const p = pct;
                           return (
                             <tr key={name} className="border-t border-tint/[0.06]">
                               <td className="py-1 text-ink">

@@ -5,6 +5,7 @@ import { EventInspector } from "../components/EventInspector";
 import { KpiStrip } from "../components/KpiStrip";
 import { LoopChart } from "../components/LoopChart";
 import { MessageRail } from "../components/MessageRail";
+import { RecapCard } from "../components/RecapCard";
 import { ScenarioBar } from "../components/ScenarioBar";
 import { TaintPanel } from "../components/TaintPanel";
 import { PageHeader, Reveal } from "../components/motion";
@@ -172,6 +173,8 @@ export function Console() {
       <Reveal delay={0.08} y={16}>
         <ScenarioBar />
       </Reveal>
+
+      <RecapCard />
 
       <Reveal delay={0.14} y={18} className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_376px]">
         <div ref={railRef} className="min-w-0 scroll-mt-20">

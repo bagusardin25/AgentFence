@@ -1,0 +1,4 @@
+# The root .gitignore ignores every folder named docs and every *.log.
+# Keep the exported page (docs/) and the verification run (verify/*.log).
+!docs/
+!verify/*.log

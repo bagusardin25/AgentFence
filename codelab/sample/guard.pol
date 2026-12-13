@@ -1,0 +1,34 @@
+# guard.pol - the codelab's own types and rules (QNX 8.0 security policy language).
+# https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/secpol_language.html
+# The rules for the rest of the system come from secpolgenerate; make_secure_policy.py
+# puts the two together.
+
+type guard_t;     # the /dev/guard resource manager
+type operator_t;  # may connect; the server lets it GET and SET
+type viewer_t;    # may connect; the server lets it GET only
+type intruder_t;  # may run, but may not connect to guard_t
+
+# Only guard_t may put a resource manager at /dev/guard.
+allow_attach guard_t /dev/guard;
+
+# Who may connect to a channel of type guard_t. A channel takes the type of the
+# process that creates it. There is no rule for intruder_t: the kernel refuses it.
+allow operator_t guard_t:channel connect;
+allow viewer_t   guard_t:channel connect;
+
+# What each program needs to run, as secpolgenerate saw it on the develop image.
+allow guard_t self:ability {
+    pathspace                  # attach a path (secpol_resmgr_attach)
+    public_channel             # dispatch_create() makes a public channel
+    prot_exec map_fixed        # load its shared libraries
+    channel_connect:slogger_t  # write the slog2 audit trail
+};
+allow operator_t self:ability { prot_exec map_fixed };
+allow viewer_t   self:ability { prot_exec map_fixed };
+allow intruder_t self:ability { prot_exec map_fixed };
+
+# Who starts our programs: an ssh root login, which runs as user_root_t on an
+# mkqnximage image (secpolgenerate recorded its settypeid to our four types).
+# operator_t and viewer_t may connect to guard_t and user_root_t may not, so the
+# switch to them gains an ability. The policy must allow that gain explicitly.
+allow user_root_t self:ability { gain_priv:channel_connect };

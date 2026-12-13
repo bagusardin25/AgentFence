@@ -79,7 +79,7 @@ function model(ev: FenceDecisionEvent, trace: Trace): RailModel {
     contentDetail = m ? `arg ≈ ${m.label} (${m.cosine_similarity.toFixed(3)})` : "matched";
   } else if (d === "BLOCK_TAINTED") {
     contentState = "hold";
-    contentDetail = "pid tainted → operator_t ack required";
+    contentDetail = "agent uid flagged → operator_t ack required";
   } else if (d === "ALLOW_AFTER_ACK") {
     contentDetail = "tainted · acked once by operator_t";
   } else if (isInbox) {
@@ -689,7 +689,7 @@ export function MessageRail({
               <div className="min-w-0">
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <p className="eyebrow">Delivered to agent_shim</p>
-                  {trace.inbox.quarantined ? <Chip tone="warn">REDACTED + PID TAINTED</Chip> : <Chip tone="allow">CLEAN</Chip>}
+                  {trace.inbox.quarantined ? <Chip tone="warn">REDACTED + AGENT FLAGGED</Chip> : <Chip tone="allow">CLEAN</Chip>}
                 </div>
                 <p
                   className={cx(
