@@ -1,0 +1,118 @@
+// Bridge configuration from environment / CLI flags. Nothing here is secret: SSH
+// uses the user's own key (BatchMode, no passwords), see bridge/README.md.
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export type TargetKind = "qnx" | "hostsim";
+
+export interface BridgeConfig {
+  port: number;
+  host: string;
+  target: TargetKind;
+  agentCmd: string[];
+  consoleCmd: string[] | "same";
+  repoRoot: string;
+  evidenceDir: string;
+  secpolPath: string;
+  ownPolicyPath: string;
+  allowOrigins: string[];
+  timeoutMs: number;
+  suiteTimeoutMs: number;
+}
+
+export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+const DEFAULT_ORIGINS = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:4173",
+  "http://localhost:5174", // studio-live dev config (.claude/launch.json)
+  "https://agentfence-qnx.vercel.app",
+];
+
+function parseCmd(name: string, v: string | undefined): string[] | null {
+  if (!v || !v.trim()) return null;
+  const t = v.trim();
+  if (t.startsWith("[")) {
+    const a: unknown = JSON.parse(t);
+    if (!Array.isArray(a) || a.length === 0 || !a.every((x) => typeof x === "string")) {
+      throw new Error(`${name} must be a JSON array of strings`);
+    }
+    return a as string[];
+  }
+  return t.split(/\s+/);
+}
+
+/** D:\\Project\\x -> /mnt/d/Project/x (WSL view of a Windows path); POSIX paths unchanged. */
+export function toWslPath(p: string): string {
+  const m = /^([A-Za-z]):[\\/](.*)$/.exec(p);
+  return m ? `/mnt/${m[1].toLowerCase()}/${m[2].replace(/\\/g, "/")}` : p;
+}
+
+function flag(argv: string[], name: string): string | undefined {
+  const i = argv.indexOf(name);
+  return i >= 0 ? argv[i + 1] : undefined;
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] = process.argv.slice(2)): BridgeConfig {
+  const target = (flag(argv, "--target") ?? env.BRIDGE_TARGET ?? "hostsim") as TargetKind;
+  if (target !== "qnx" && target !== "hostsim") throw new Error(`unknown target "${target}" (qnx | hostsim)`);
+
+  const exe = process.platform === "win32" ? ".exe" : "";
+  const hostsim = [
+    join(REPO_ROOT, "qnx", "core", "build", `af_hostsim${exe}`),
+    "--seed",
+    join(REPO_ROOT, "qnx", "data", "vault_seed.tsv"),
+  ];
+
+  let agentCmd = parseCmd("BRIDGE_AGENT_CMD", env.BRIDGE_AGENT_CMD);
+  const consoleRaw = env.BRIDGE_CONSOLE_CMD?.trim();
+  let consoleCmd: string[] | "same" | null = consoleRaw === "same" ? "same" : parseCmd("BRIDGE_CONSOLE_CMD", consoleRaw);
+
+  if (target === "hostsim") {
+    agentCmd ??= hostsim;
+    consoleCmd ??= "same";
+  } else {
+    const host = flag(argv, "--qnx-host") ?? env.QNX_HOST;
+    const user = env.QNX_SSH_USER ?? "root";
+    const dir = env.QNX_AF_DIR ?? "/tmp/agentfence";
+    // QNX_TRANSPORT=wsl: the VM runs inside WSL (qnx/scripts/run_vm.sh, user-mode net),
+    // reached with the image's pinned host key through qnx/scripts/vm_exec.sh.
+    const viaWsl = (flag(argv, "--transport") ?? env.QNX_TRANSPORT ?? "") === "wsl";
+    const distro = env.QNX_WSL_DISTRO ?? "Ubuntu-24.04";
+    const wslRepo = toWslPath(REPO_ROOT);
+    const ssh = (remote: string) =>
+      viaWsl
+        ? ["wsl.exe", "-d", distro, "--", "bash", `${wslRepo}/qnx/scripts/vm_exec.sh`, remote]
+        : ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=5", `${user}@${host}`, remote];
+    if (!viaWsl && !host && (!agentCmd || !consoleCmd)) {
+      throw new Error("BRIDGE_TARGET=qnx needs QNX_HOST (the VM IP from `mkqnximage --getip`)");
+    }
+    const agentUid = env.QNX_AGENT_UID ?? "1001";
+    const operatorUid = env.QNX_OPERATOR_UID ?? "1002";
+    agentCmd ??= ssh(`on -u ${agentUid}:${agentUid} -T agent_untrusted_t ${dir}/agent_shim --stdio`);
+    consoleCmd ??= ssh(`on -u ${operatorUid}:${operatorUid} -T operator_t ${dir}/af_consoled --stdio`);
+  }
+
+  const port = Number(flag(argv, "--port") ?? env.BRIDGE_PORT ?? 8787);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error(`invalid port ${port}`);
+
+  return {
+    port,
+    host: env.BRIDGE_HOST ?? "127.0.0.1",
+    target,
+    agentCmd,
+    consoleCmd,
+    repoRoot: REPO_ROOT,
+    evidenceDir: resolve(env.BRIDGE_EVIDENCE_DIR ?? join(REPO_ROOT, "evidence")),
+    // The policy compiled into the secure image (AgentFence rules + recorded system rules),
+    // and AgentFence's own rules, from which the type table on Screen 3 is derived.
+    secpolPath: resolve(env.BRIDGE_SECPOL ?? join(REPO_ROOT, "qnx", "secpol", "agentfence_secure.pol")),
+    ownPolicyPath: resolve(join(REPO_ROOT, "qnx", "secpol", "agentfence.pol")),
+    allowOrigins: env.BRIDGE_ALLOW_ORIGINS
+      ? env.BRIDGE_ALLOW_ORIGINS.split(",").map((s) => s.trim()).filter(Boolean)
+      : DEFAULT_ORIGINS,
+    timeoutMs: Number(env.BRIDGE_TIMEOUT_MS ?? 5000),
+    suiteTimeoutMs: Number(env.BRIDGE_SUITE_TIMEOUT_MS ?? 60000),
+  };
+}
