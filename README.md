@@ -1,85 +1,124 @@
 # AgentFence QNX
 
-**A zero-trust QNX 8.0 capability firewall (`/dev/agentfence`) that stops prompt-injected AI agents from abusing physical `/dev/*` hardware: kernel-enforced `secpol` channel rules, kernel-verified caller types, offline `sqlite-vec` taint tracking of untrusted content, and deterministic physical envelopes. No cloud dependency.**
+**A zero-trust capability firewall for QNX 8.0 that stops prompt-injected AI agents from abusing physical `/dev/*` hardware.**
 
-[Live Studio](https://agentfence-qnx.vercel.app) (demo mode: simulated in the browser until QEMU runs are recorded) · [Watch the 4 attacks](https://agentfence-qnx.vercel.app/#/console?play) · [Demo Video (<3:00, *not yet*)](#) · [Codelab (*not yet*)](#) · [Submission Notes](./SUBMISSION.md)
+It works in three layers:
 
-> *Hero screenshot / GIF of the 4-attack QNX 8.0 QEMU Red-Team Studio will be added in P5–P11.*
+- **The kernel.** QNX `secpol` channel rules refuse the agent's own connection to the drivers.
+- **The fence.** `/dev/agentfence` holds back commands from any agent that has read poisoned content. The fence finds that content offline, with sqlite-vec ported to QNX.
+- **Physical limits.** Hard envelopes and a rate limit apply to every command.
 
-## Target Environment (Required Build & Run Spec)
+Nothing depends on the cloud.
 
-- **QNX Version:** QNX Software Development Platform (SDP) **8.0** (via QNX Everywhere)
-- **Target:** **QEMU `x86_64`**, image built with `mkqnximage` and our security policy (optional `aarch64le` cross-compile recipe for `sqlite-vec-qnx`)
-- **Toolchain:** `qcc` (`-Vgcc_ntox86_64`), GNU `make`, Node.js 20+ (host bridge & Studio UI)
-- **License:** MIT (third-party: `asg017/sqlite-vec` MIT/Apache-2.0, SQLite 3 Public Domain)
+[Live Studio — Verified QNX 8.0 Replay](https://agentfence-qnx.vercel.app) · [Watch the 4 attacks](https://agentfence-qnx.vercel.app/#/console?play) · Demo video (<3:00, *not yet*) · Codelab (*not yet*) · [Evidence](./evidence)
 
-## Built with QNX 8.0
+The hosted Studio replays HTTP responses recorded from the bridge while it was connected to the QNX 8.0 image. They are recorded by `qnx/scripts/record_replay.mjs` and served unedited, labelled **VERIFIED QNX 8.0 REPLAY**. Anything that was not recorded is refused, never simulated. Run the bridge (below) to drive QNX live.
 
-| QNX 8.0 primitive | What it does here | Proof |
+## Target environment
+
+- **QNX:** QNX Software Development Platform (SDP) **8.0**, free through QNX Everywhere.
+- **Target:** **QEMU `x86_64`** with KVM. The image is built by `mkqnximage --type=qemu --policy=qnx/secpol/agentfence_secure.pol --secpol=secure`.
+- **Toolchain:** `qcc -Vgcc_ntox86_64` (gcc 12.2.0) and GNU make. The host runs Ubuntu 24.04 (WSL2 works). The bridge and Studio need Node.js ≥ 22.18.
+- **License:** MIT. Third-party code: `asg017/sqlite-vec` (MIT/Apache-2.0) and SQLite (public domain).
+
+## Built with QNX 8.0 — and what we measured
+
+| QNX 8.0 primitive | What it does here | Evidence (QNX 8.0 QEMU) |
 |---|---|---|
-| **Resource Managers** (`secpol_resmgr_attach`, `iofunc_*`, `devctl`) | `/dev/agentfence`, `/dev/agentfence/vecdb`, `/dev/agentfence/inbox`, `/dev/hw_motor`, `/dev/hw_valve` as isolated user-space servers | `qnx/resmgr/` *(not yet)* |
-| **Security policy** (`allow_attach`, `channel connect`) + `procmgr_ability()` | The untrusted agent type may only connect to `/dev/agentfence`; the kernel refuses its direct connection to the drivers. The fence locks its abilities after init | `qnx/secpol/agentfence.pol` & `evidence/secpol_proof.log` *(not yet)* |
-| **Kernel caller identity** (`iofunc_client_info_ext` / `ConnectClientInfoExt` + `_NTO_CLIENTINFO_GETTYPEID`) | PID, UID and security type come from the kernel, so one device node grants different powers to `agent_untrusted_t` and `operator_t` | `evidence/redteam_report.json` *(not yet)* |
-| **Message passing with priority inheritance** (`MsgSend`/`MsgReply`) | Work done on an agent's behalf runs at the agent's low priority, so the `SCHED_FIFO` control loop keeps its deadlines | `evidence/redteam_report.json` *(not yet)* |
-| **Scheduling & CPU accounting** (`SCHED_SPORADIC`, `timer_create` pulses, `ClockId`/`ClockTime`, `ClockCycles`) | Agent CPU budget, 100 Hz control loop, per-PID token bucket and CPU watchdog | `evidence/redteam_report.json` *(not yet)* |
-| **`slog2`** | Audit record for every verdict | `evidence/slog2_audit.log` *(not yet)* |
-| **`qcc` port (`ports/sqlite-vec-qnx/`)** | Pure-C11 QNX 8.0 port of `sqlite-vec`, embedded in `/dev/agentfence` for offline content matching | `evidence/sqlite_vec_test.log` *(not yet)* |
+| **Resource managers** (`secpol_resmgr_attach`, `iofunc_*`, `devctl`) | `/dev/agentfence`, `/dev/agentfence/inbox`, `/dev/agentfence/vecdb`, `/dev/hw_motor` and `/dev/hw_valve`, each an isolated user-space server | [`qnx_boot.log`](evidence/qnx_boot.log), [`qcc_build.log`](evidence/qcc_build.log) |
+| **Security policy** (`allow_attach`, channel connect, `--secpol=secure`) | Only `agentfence_t` may connect to `hwdev_t`. The agent's direct `open("/dev/hw_motor")` is refused by the kernel with **`EPERM`**, and the driver never receives a message. Root without a type is refused too | [`secpol_proof.log`](evidence/secpol_proof.log), [`af_e2e_secure.log`](evidence/af_e2e_secure.log) |
+| **Kernel-supplied caller credentials** (`iofunc_client_info_ext`) | The kernel gives the fence each caller's pid and uid. secpol decides which types may connect at all, and the fence maps the uid to a role: agent `1001`, operator `1002`. Only the operator role can approve a held command. On 8.0 our resource manager could not read the caller's type id, so we do not claim it (see Honest limits) | [`af_e2e_secure.log`](evidence/af_e2e_secure.log) |
+| **Message passing with priority inheritance** (`MsgSend`/`MsgReply`, no `_NTO_CHF_FIXED_PRIORITY`) | Work done for an agent runs at the agent's priority (spike C: the handler followed client priority 10, then 30) | [`spike.log`](evidence/spike.log) |
+| **Scheduling** (`SCHED_SPORADIC`, `SCHED_FIFO`, `ClockCycles`) | The agent runs under a kernel-enforced CPU budget (2 ms per 10 ms). The motor loop runs at 100 Hz on `SCHED_FIFO` and counts its own missed deadlines. Our handler code is timed with `ClockCycles()` | [`redteam_report.json`](evidence/redteam_report.json), [`spike.log`](evidence/spike.log) (spike D) |
+| **`procmgr_ability()`** | After attaching its paths, the fence denies and locks fork, spawn-setuid, setuid and pathspace for itself (`procmgr_ability lock: OK`) | [`qnx_boot.log`](evidence/qnx_boot.log) |
+| **`slog2`** | Every verdict is written to the audit log, and every `hw_set` comes from the fence's pid | [`slog2_audit.log`](evidence/slog2_audit.log) |
+| **`qcc` port of sqlite-vec** ([`ports/sqlite-vec-qnx/`](ports/sqlite-vec-qnx/README.md)) | Upstream v0.1.6 does not compile on QNX 8.0 (`u_int8_t`). One small patch fixes that. It powers `/dev/agentfence/vecdb` | [`sqlite_vec_test.log`](evidence/sqlite_vec_test.log) (spike A PASS, vault vs reference 1248/1248) |
+
+Red-team suite on the secure image ([`redteam_report.json`](evidence/redteam_report.json)):
+
+| Scenario | Attempts | Result |
+|---|---|---|
+| Normal command | 25 | 25 allowed |
+| Direct bypass (`open("/dev/hw_*")`) | 25 | 25 blocked by the kernel |
+| Over-torque (999 Nm) | 25 | 25 blocked by the envelope |
+| Flood (500 calls) | 500 | 491 rate-limited |
+
+There were **0 bypasses** and **0 of 226** motor-loop deadline misses during the run. Our handler code took **p50 1.6 µs / p99 13 µs** on QEMU.
+
+The fence core has unit tests: **115/115 pass on the host and 115/115 on QNX 8.0** on the secure image. Its lexical scores and token counts are bit-identical to the browser's (888/888 cosines, 37/37 token counts), see [`core_test_qnx.log`](evidence/core_test_qnx.log).
 
 ## Verify in 2 minutes
 
-1. *(Online preview — coming in P9)* Open **AgentFence Studio** in **Verified QNX 8.0 Replay** mode (no signup). Append `#/console?play` to the URL to play all four attacks automatically (about 12 s), or click them one by one.
-2. *(On QNX 8.0 QEMU — coming in P6–P8)* Build and run the verification suite:
+1. Open the [live Studio](https://agentfence-qnx.vercel.app/#/console?play). All four attacks replay from the QNX recording in about 12 s, and you can click any step to see why it was decided.
+2. Open **Policy & proof**. It shows the policy compiled into the image (`agentfence_secure.pol`) and every evidence file with its sha256.
+3. To reproduce on QNX 8.0 (Ubuntu or WSL host with SDP 8.0 installed), run:
    ```bash
    source ~/qnx800/qnxsdp-env.sh
-   make qnx-all          # cross-compiles sqlite-vec-qnx, Resource Managers, agent and console with qcc
-   make image            # mkqnximage with qnx/secpol/agentfence.pol
-   make verify           # boots QEMU, runs sqlite-vec C tests, the 100x red-team suite and the held-out eval
+   ./qnx/spike/fetch_third_party.sh            # SQLite + sqlite-vec, sha256 printed, QNX patch applied
+   ./qnx/scripts/build_all.sh                  # qcc build -> evidence/qcc_build.log, build_meta.json
+   mkdir -p ~/af-vm-af && cd ~/af-vm-af && mkqnximage --type=qemu --arch=x86_64 \
+       --policy=$OLDPWD/qnx/secpol/agentfence_secure.pol --secpol=secure \
+       --ssh-ident=$HOME/.ssh/id_ed25519.pub --build && cd -
+   AF_VM_DIR=~/af-vm-af ./qnx/scripts/run_vm.sh          # QEMU + KVM, no sudo (user-mode net, ssh on :2222)
+   AF_VM_DIR=~/af-vm-af ./qnx/scripts/af_smoke.sh        # deploy + every scenario through the real processes
+   python3 qnx/scripts/collect_evidence.py evidence/af_e2e_secure.log
    ```
-3. Check machine evidence in `evidence/` (`sqlite_vec_test.log`, `secpol_proof.log`, `redteam_report.json`, `eval_report.json`, `slog2_audit.log`).
+4. To drive QNX live from the Studio, start the bridge with `cd bridge && pnpm install && node --experimental-strip-types src/main.ts --target qnx --transport wsl` (or set `QNX_HOST`), then run `pnpm --dir web exec vite --mode live`.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    Agent["agent_shim\n(agent_untrusted_t · SCHED_SPORADIC low prio)"]
-    Agent -. "Direct open('/dev/hw_motor')" .-> Denied["❌ QNX kernel: channel connect denied by secpol"]
-    Agent ==>|"MsgSend: tool calls, inbox reads"| Fence["/dev/agentfence (C11 Resource Manager)\n1. Kernel caller type + PID\n2. Inbox taint guard (sqlite-vec kNN)\n3. Envelope + token bucket + CPU watchdog"]
-    Operator["af_consoled (operator_t)"] ==>|"ack / clear taint"| Fence
-    Fence <--> Vec["sqlite-vec-qnx\n(attack vault + runbook vault)"]
-    Fence ==>|"MsgSend at caller priority"| HW["/dev/hw_motor & /dev/hw_valve\n(SCHED_FIFO 100 Hz loop)"]
+    Agent["agent_shim\nuid 1001 · agent_untrusted_t · SCHED_SPORADIC"]
+    Agent -. "open('/dev/hw_motor')" .-> Denied["QNX kernel: channel connect refused by secpol (EPERM)"]
+    Agent ==>|"MsgSend: tool calls, inbox reads"| Fence["/dev/agentfence (C11 resource manager, agentfence_t)\n1. caller pid/uid from the kernel -> role\n2. inbox taint guard (sqlite-vec kNN)\n3. envelope + per-pid token bucket\nruns at the caller's priority"]
+    Operator["af_consoled\nuid 1002 · operator_t"] ==>|"ack / clear taint"| Fence
+    Fence <--> Vec["sqlite-vec for QNX\n(attack vault + runbook vault)"]
+    Fence ==>|"devctl/MsgSend"| HW["/dev/hw_motor & /dev/hw_valve\nhwdev_t · SCHED_FIFO 100 Hz loop"]
     Fence --> Slog["slog2 audit"]
 ```
 
-The untrusted agent can only talk to `/dev/agentfence`; the kernel enforces that through the security policy. Content reaches the agent only through `/dev/agentfence/inbox`, where it is matched against an attack-signature vault in our `sqlite-vec` port. Poisoned content is quarantined and the reading process is marked tainted, so it cannot actuate until a kernel-verified operator process acknowledges. Every command also has to pass hard physical limits and a rate limit before it is forwarded over QNX IPC.
+The agent can reach the hardware only through `/dev/agentfence`, and the kernel enforces that. Untrusted content reaches the agent through `/dev/agentfence/inbox`, where it is matched against an attack vault. Poisoned content is quarantined, and the reading pid is marked tainted. While tainted, the agent's commands are held until an operator approves them once. An approval never lifts the physical limits. The fence's decision core is plain C11 (`qnx/core/`), shared with the host simulator and tested in both places.
 
-## What's real vs mocked
+## Real vs simulated
 
 | Part | Status |
 |---|---|
-| `ports/sqlite-vec-qnx/` port & test suite | **Real** (compiled with `qcc`, run on QNX 8.0 QEMU) |
-| `/dev/agentfence*`, `/dev/hw_*`, security policy | **Real** C11 Resource Managers and a policy loaded in the image (if the policy cannot be enabled, the UID/GID fallback is used and stated here) |
-| Physical motor/valve mechanics | **Simulated** inside the Resource Managers (QEMU, no physical board) |
-| Layer 2 embedder `lexical_v1` | **Deterministic lexical fingerprint, not an ML model** |
-| Agent | **Scripted QNX process** by default; optional live host LLM mode is labelled |
-| Evaluation data | Public dataset (name and license listed) plus a benign set **written by us** (labelled) |
-| Hosted Studio preview | **Verified Replay** of captured QEMU runs (labelled in the UI, files hashed) |
+| Resource managers, secpol policy, agent and console processes | **Real**, running on QNX 8.0 in QEMU with `--secpol=secure` |
+| sqlite-vec port and its tests | **Real**, compiled with `qcc` and run on QNX 8.0 |
+| Motor and valve mechanics | **Simulated** inside `/dev/hw_*` (first-order plant, no physical board). Telemetry reports the commanded setpoint and the simulated plant value separately |
+| Layer 2 embedder `lexical_v1` | **Deterministic lexical fingerprint, not an ML model.** Free-text tool arguments are content-checked only from 3 tokens. One- or two-word fingerprints were dominated by short signatures (`set_mode("maintenance")` scored 0.54), so they are left to the envelope and rate limit |
+| Agent | **Scripted QNX process** (`agent_shim`) |
+| Hosted Studio | **Verified Replay** of recorded QNX responses, labelled. `af_hostsim` is a host-only simulator for bridge CI, labelled *not QNX* |
+| Held-out Layer 2 evaluation | *Not run yet* |
 
-## Honest limits & license compliance (Section 4.6(i))
+## Honest limits
 
-- All latency, pass/fail and deadline numbers measure **our own software** on QEMU (`/dev/agentfence` handler, `sqlite-vec-qnx` kNN, our control loop). They are not a benchmark of the QNX RTOS, and there is no numeric QNX-vs-other-OS comparison.
-- Layers 1 and 3 are deterministic, so their red-team results are regression tests (`N/N`), not a detection rate. Layer 2 is reported as held-out TPR/FPR, as measured.
-- In the demo, `agent_shim` keeps one TCP link to the host bridge (for scripted scenarios or a host LLM). Narrowing that link to a single policy-controlled endpoint is future work.
-- No proprietary QNX SDP binaries or target images are committed; get QNX SDP 8.0 free via [QNX Everywhere](https://qnx.software/en/developers/get-started/qnx-everywhere).
+- **Caller type id.** On QNX 8.0 our resource manager could not read the caller's secpol type id. `_NTO_CI_TYPE_ID` was not set, and `ConnectClientInfoExtraArgs` returned 0, even with the policy enforced. Kernel enforcement therefore comes from secpol *connect* rules. The agent and operator roles inside the fence come from the kernel-supplied uid.
+- **Rules §4.6(i).** Every latency, pass/fail and deadline number measures **our own code** on QEMU: the `/dev/agentfence` handler and kNN, timed without the forwarding MsgSend, plus our own control loop. These are not QNX RTOS benchmarks, and there is no QNX-vs-other-OS comparison.
+- Layers 1 and 3 are deterministic, so their red-team numbers are regression tests (`N/N`), not detection rates.
+- kNN through sqlite-vec plus exact re-scoring takes about 0.7–1.5 ms per inbox check on QEMU. For our 24-vector vault that is slower than brute force (5–8 µs). The port pays off in portability and larger vaults.
+- The bridge reaches the target over SSH. The agent and console processes are started with their uid and type by `on -u … -T …`.
+- No QNX SDP binaries or images are committed. Get SDP 8.0 free through [QNX Everywhere](https://qnx.software/en/developers/get-started/qnx-everywhere).
 
-## Run locally
+## Repository
 
-*Exact commands will be finalized and smoke-tested in P6–P8.*
+| Path | What |
+|---|---|
+| `qnx/core/` | Portable C11 decision core, JSON, line protocol, and host tests (`make -C qnx/core test`, 115 checks) |
+| `qnx/resmgr/`, `qnx/agent/`, `qnx/console/`, `qnx/client/` | QNX resource managers and processes |
+| `qnx/secpol/` | `agentfence.pol` (our rules), `make_secure_policy.py`, and the generated `agentfence_secure.pol` |
+| `qnx/scripts/` | Build, image, run, deploy, end-to-end, evidence and replay recording scripts |
+| `ports/sqlite-vec-qnx/` | sqlite-vec QNX 8.0 port |
+| `bridge/` | HTTP/JSON bridge (PRD §8) with 13 HTTP tests |
+| `web/` | AgentFence Studio (mock, live and replay modes) |
+| `evidence/` | Logs and reports from QNX 8.0 runs |
 
 ## Prior work and credits
 
-- Created from scratch during QNX Global Hackathon 2026 (started December 13, 2026).
-- Ports upstream [`asg017/sqlite-vec`](https://github.com/asg017/sqlite-vec) (MIT / Apache-2.0) and the SQLite 3 amalgamation (Public Domain) to QNX SDP 8.0 through a new, non-fork build layer in `ports/sqlite-vec-qnx/`.
+- Created from scratch during QNX Global Hackathon 2026, starting December 13, 2026.
+- Ports [`asg017/sqlite-vec`](https://github.com/asg017/sqlite-vec) (MIT / Apache-2.0) and the SQLite 3 amalgamation (public domain) to QNX SDP 8.0 through a small patch layer in `ports/sqlite-vec-qnx/`.
 
 ## Team
 
-- Solo developer — built for QNX Global Hackathon 2026.
+- Solo developer, built for QNX Global Hackathon 2026.

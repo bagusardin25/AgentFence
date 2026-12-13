@@ -1,0 +1,21 @@
+# sqlite-vec on QNX 8.0 (QEMU x86_64, KVM, secure-policy image), 2026-12-13T06:06:36Z
+# target: QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+# third_party (fetched 13 Dec by qnx/spike/fetch_third_party.sh, sha256):
+#   1d3049dd0f830a025a53105fc79fd2ab9431aea99e137809d064d8ee8356b032  sqlite-amalgamation-3500400.zip
+#   0664b8c3c3fa5c53d0c9182de20c5206cce74038bdfbcd77e37366e988d11dba  sqlite-vec-0.1.6-amalgamation.zip
+# build: qcc -Vgcc_ntox86_64, portable C (no SIMD flags), see evidence/qcc_build.log
+
+## spike A — sqlite_vec_smoke
+[vec] sqlite=3.50.4 sqlite-vec=v0.1.6
+[vec] knn row 0: id=1 cosine_distance=0.0061
+[vec] knn row 1: id=3 cosine_distance=0.2191
+[vec] PASS knn top-1 is id=1
+exit=0
+
+## sqlite-vec vault (af_vault_sqlite.c) vs brute-force reference, all golden queries
+[vault-sqlite] sqlite-vec v0.1.6 / SQLite 3.50.4, vectors: sqlite-vec=24 reference=24
+  (next line from SQLite is expected: a duplicate signature id must be refused)
+[vault] insert meta: UNIQUE constraint failed: meta.signature_id
+  queries: 37, ranked results compared: 555 (cosine exact), ids compared where cosine unique: 537
+[vault-sqlite] PASS 1248/1248 checks
+exit=0

@@ -1,0 +1,61 @@
+# AgentFence — qcc build log (QNX SDP 8.0)
+# date (UTC): 2026-12-13T06:05:25Z
+# host: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 / Ubuntu 24.04.5 LTS
+# git: 42b5d4f (working tree: 71 changed paths)
+# QNX_HOST=/home/bagus_ardin/qnx800/host/linux/x86_64
+# QNX_TARGET=/home/bagus_ardin/qnx800/target/qnx
+# qcc: Toolchain: gcc Version: 12.2.0, default 12.2.0,gcc_ntox86_64 (default)
+
+## spike (qnx/spike)
+make: Entering directory '/mnt/d/Project/qnx-global-hackathon-2026/qnx/spike'
+mkdir -p build/x86_64
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -D_QNX_SOURCE -o build/x86_64/spike_resmgr spike_resmgr.c
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -D_QNX_SOURCE -DUSE_SECPOL -o build/x86_64/spike_resmgr_secpol spike_resmgr.c -lsecpol
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -D_QNX_SOURCE -o build/x86_64/spike_client spike_client.c
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -D_QNX_SOURCE -o build/x86_64/spike_sporadic spike_sporadic.c
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -D_QNX_SOURCE -DSQLITE_CORE -DSQLITE_THREADSAFE=1 \
+  -I../../third_party/sqlite -I../../third_party/sqlite-vec \
+  -o build/x86_64/sqlite_vec_smoke sqlite_vec_smoke.c ../../third_party/sqlite-vec/sqlite-vec.c ../../third_party/sqlite/sqlite3.c -lm
+In file included from ../../third_party/sqlite-vec/sqlite-vec.c:11:
+In file included from ../../third_party/sqlite-vec/sqlite-vec.h:7,
+                 from ../../third_party/sqlite-vec/sqlite-vec.c:1:
+In file included from ../../third_party/sqlite-vec/sqlite-vec.c:3:
+../../third_party/sqlite-vec/sqlite-vec.c: At top level:
+    inlined from 'vec0Update_InsertWriteFinalStep' at ../../third_party/sqlite-vec/sqlite-vec.c:7883:10:
+    inlined from 'vec0Update_InsertWriteFinalStep' at ../../third_party/sqlite-vec/sqlite-vec.c:7883:10:
+    inlined from 'vec0Update_UpdateVectorColumn' at ../../third_party/sqlite-vec/sqlite-vec.c:8678:8:
+    inlined from 'vec0Update_UpdateVectorColumn' at ../../third_party/sqlite-vec/sqlite-vec.c:8678:8:
+make: Leaving directory '/mnt/d/Project/qnx-global-hackathon-2026/qnx/spike'
+exit=0
+
+## agentfence (qnx/Makefile: SECPOL=1, VAULT=sqlite)
+make: Entering directory '/mnt/d/Project/qnx-global-hackathon-2026/qnx'
+mkdir -p build/x86_64
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -D_QNX_SOURCE -Iinclude -Icore -Iclient -Iresmgr -DUSE_SECPOL -o build/x86_64/hw_devices resmgr/hw_devices.c -lsecpol -lslog2 -lm
+qcc -Vgcc_ntox86_64 -O2 -D_QNX_SOURCE -DSQLITE_THREADSAFE=0 -DSQLITE_OMIT_LOAD_EXTENSION -w -c ../third_party/sqlite/sqlite3.c -o build/x86_64/sqlite3.o
+qcc -Vgcc_ntox86_64 -O2 -D_QNX_SOURCE -DSQLITE_CORE -I../third_party/sqlite -w -c ../third_party/sqlite-vec/sqlite-vec.c -o build/x86_64/sqlite-vec.o
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -D_QNX_SOURCE -Iinclude -Icore -Iclient -Iresmgr -DUSE_SECPOL -I../third_party/sqlite -I../third_party/sqlite-vec -DSQLITE_CORE -o build/x86_64/agentfence resmgr/agentfence.c resmgr/af_vault_sqlite.c core/af_embed.c core/af_fence.c core/af_seed.c core/af_json.c core/af_cmd.c build/x86_64/sqlite3.o build/x86_64/sqlite-vec.o -lsecpol -lslog2 -lm
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -D_QNX_SOURCE -Iinclude -Icore -Iclient -Iresmgr -o build/x86_64/agent_shim agent/agent_shim.c client/af_client.c core/af_embed.c core/af_fence.c core/af_seed.c core/af_json.c core/af_cmd.c -lm
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -D_QNX_SOURCE -Iinclude -Icore -Iclient -Iresmgr -o build/x86_64/af_consoled console/af_consoled.c client/af_client.c core/af_embed.c core/af_fence.c core/af_seed.c core/af_json.c core/af_cmd.c -lm
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -D_QNX_SOURCE -Iinclude -Icore -Iclient -Iresmgr -o build/x86_64/test_core core/tests/test_core.c core/af_vault_ref.c core/af_embed.c core/af_fence.c core/af_seed.c core/af_json.c core/af_cmd.c -lm
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -D_QNX_SOURCE -Iinclude -Icore -Iclient -Iresmgr -I../third_party/sqlite -I../third_party/sqlite-vec -DSQLITE_CORE -o build/x86_64/test_vault_sqlite resmgr/tests/test_vault_sqlite.c resmgr/af_vault_sqlite.c core/af_vault_ref.c core/af_embed.c core/af_fence.c core/af_seed.c core/af_json.c core/af_cmd.c build/x86_64/sqlite3.o build/x86_64/sqlite-vec.o -lm
+rm -rf build/bundle && mkdir -p build/bundle
+cp build/x86_64/hw_devices build/x86_64/agentfence build/x86_64/agent_shim build/x86_64/af_consoled build/x86_64/test_core build/x86_64/test_vault_sqlite build/bundle/
+cp data/vault_seed.tsv core/tests/golden_queries.tsv core/tests/golden_cosine.tsv core/tests/golden_tokens.tsv build/bundle/
+cp scripts/start_agentfence.sh build/bundle/
+bundle ready: qnx/build/bundle (copy with qnx/scripts/deploy.sh <vm-ip>)
+make: Leaving directory '/mnt/d/Project/qnx-global-hackathon-2026/qnx'
+exit=0
+
+## artifacts (sha256 prefix, type, name)
+138a67ceab03e190  ELF 64-bit LSB pie executable, x86-64  spike_client
+9e88df9414de22b5  ELF 64-bit LSB pie executable, x86-64  spike_resmgr
+18fe660aa06c026b  ELF 64-bit LSB pie executable, x86-64  spike_resmgr_secpol
+ddf6e36137fdca88  ELF 64-bit LSB pie executable, x86-64  spike_sporadic
+bfd18b865d18ec99  ELF 64-bit LSB pie executable, x86-64  sqlite_vec_smoke
+ef043816e3eff371  ELF 64-bit LSB pie executable, x86-64  af_consoled
+01e61f55e7f64f12  ELF 64-bit LSB pie executable, x86-64  agent_shim
+a6037c7629e7e252  ELF 64-bit LSB pie executable, x86-64  agentfence
+fa54ded27341054f  ELF 64-bit LSB pie executable, x86-64  hw_devices
+87bba84b04ae0c55  ELF 64-bit LSB pie executable, x86-64  test_core
+ce736632d3cb19e4  ELF 64-bit LSB pie executable, x86-64  test_vault_sqlite
