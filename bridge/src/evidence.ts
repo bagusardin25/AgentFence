@@ -22,6 +22,8 @@ export const EVIDENCE_FILES: { name: string; description: string }[] = [
   { name: "sqlite_vec_test.log", description: "sqlite-vec tests running on QNX" },
   { name: "core_test_qnx.log", description: "The fence decision core's unit tests, run on QNX" },
   { name: "af_e2e_secure.log", description: "Every scenario run through the real QNX processes on the secure-policy image" },
+  { name: "flagship_e2e.json", description: "The flagship loop through the bridge, run many times in a row, each from a reset (scripts/flagship_e2e.mjs)" },
+  { name: "taint_restart.log", description: "A flagged agent that restarts (new pid) is still held for an operator ack (scripts/restart_taint_check.mjs)" },
   { name: "redteam_report.json", description: "Results of 100+ attack attempts: who called, what was blocked, how long our code took" },
   { name: "eval_report.json", description: "How many new attacks are caught, and how many false alarms" },
   { name: "slog2_audit.log", description: "The QNX system log (slog2) for one full demo run" },
@@ -33,6 +35,7 @@ export class EvidenceLog {
   private readonly dir: string;
   private runDir: string | null = null;
 
+  /** dir: the runs directory (cfg.runsDir); one sub-directory per bridge session. */
   constructor(dir: string) {
     this.dir = dir;
   }
@@ -40,7 +43,7 @@ export class EvidenceLog {
   private ensureRun(): string {
     if (!this.runDir) {
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-      this.runDir = join(this.dir, "runs", stamp);
+      this.runDir = join(this.dir, stamp);
       mkdirSync(this.runDir, { recursive: true });
     }
     return this.runDir;

@@ -26,9 +26,11 @@ async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> 
     if (size > MAX_BODY) throw new ChannelError(413, "request body too large");
     chunks.push(c as Buffer);
   }
-  if (!size) return {};
+  // A-03: every POST must say JSON, even with an empty body, so a cross-site "simple"
+  // request (text/plain or no body) can never reach a handler.
   const ct = req.headers["content-type"] ?? "";
   if (!ct.includes("application/json")) throw new ChannelError(415, "Content-Type must be application/json");
+  if (!size) return {};
   try {
     const v: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error();
@@ -76,6 +78,15 @@ export async function startBridge(cfg: BridgeConfig): Promise<Bridge> {
     },
   };
 
+  // A-03: the bridge drives real hardware and operator actions, without its own login, so
+  // only loopback Host names and the configured Studio origins may reach a handler (no CSRF
+  // from another page, no DNS rebinding).
+  const hostOk = (h: string | undefined) => {
+    if (!h) return false;
+    const name = h.replace(/:\d+$/, "").replace(/^\[(.*)\]$/, "$1").toLowerCase();
+    return name === "localhost" || name === "127.0.0.1" || name === "::1" || name === cfg.host;
+  };
+
   const server = createServer(async (req, res) => {
     const origin = req.headers.origin;
     if (origin && cfg.allowOrigins.includes(origin)) {
@@ -94,6 +105,8 @@ export async function startBridge(cfg: BridgeConfig): Promise<Bridge> {
     const handler = routes[`${req.method} ${url.pathname}`];
     const started = Date.now();
     try {
+      if (!hostOk(req.headers.host)) throw new ChannelError(403, "Host not allowed (loopback only)");
+      if (origin && !cfg.allowOrigins.includes(origin)) throw new ChannelError(403, `Origin ${origin} not allowed`);
       if (!handler) throw new ChannelError(404, `no route ${req.method} ${url.pathname}`);
       const body = await readBody(req);
       send(res, 200, await handler(body, url));

@@ -13,6 +13,8 @@ export interface BridgeConfig {
   consoleCmd: string[] | "same";
   repoRoot: string;
   evidenceDir: string;
+  /** Where live QNX sessions are logged (events.jsonl + suite summaries per session). */
+  runsDir: string;
   secpolPath: string;
   ownPolicyPath: string;
   allowOrigins: string[];
@@ -63,6 +65,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     join(REPO_ROOT, "qnx", "core", "build", `af_hostsim${exe}`),
     "--seed",
     join(REPO_ROOT, "qnx", "data", "vault_seed.tsv"),
+    "--seed",
+    join(REPO_ROOT, "qnx", "data", "vault_train.tsv"),
   ];
 
   let agentCmd = parseCmd("BRIDGE_AGENT_CMD", env.BRIDGE_AGENT_CMD);
@@ -78,14 +82,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     const dir = env.QNX_AF_DIR ?? "/tmp/agentfence";
     // QNX_TRANSPORT=wsl: the VM runs inside WSL (qnx/scripts/run_vm.sh, user-mode net),
     // reached with the image's pinned host key through qnx/scripts/vm_exec.sh.
-    const viaWsl = (flag(argv, "--transport") ?? env.QNX_TRANSPORT ?? "") === "wsl";
+    // QNX_TRANSPORT=vm: the same VM, with the bridge on that Linux host itself.
+    const transport = flag(argv, "--transport") ?? env.QNX_TRANSPORT ?? "";
+    if (transport && transport !== "wsl" && transport !== "vm") throw new Error(`unknown transport "${transport}" (wsl | vm)`);
+    const viaWsl = transport === "wsl";
+    const viaVm = transport === "vm";
     const distro = env.QNX_WSL_DISTRO ?? "Ubuntu-24.04";
     const wslRepo = toWslPath(REPO_ROOT);
     const ssh = (remote: string) =>
       viaWsl
         ? ["wsl.exe", "-d", distro, "--", "bash", `${wslRepo}/qnx/scripts/vm_exec.sh`, remote]
-        : ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=5", `${user}@${host}`, remote];
-    if (!viaWsl && !host && (!agentCmd || !consoleCmd)) {
+        : viaVm
+          ? ["bash", join(REPO_ROOT, "qnx", "scripts", "vm_exec.sh"), remote]
+          : ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=5", `${user}@${host}`, remote];
+    if (!viaWsl && !viaVm && !host && (!agentCmd || !consoleCmd)) {
       throw new Error("BRIDGE_TARGET=qnx needs QNX_HOST (the VM IP from `mkqnximage --getip`)");
     }
     const agentUid = env.QNX_AGENT_UID ?? "1001";
@@ -105,6 +115,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     consoleCmd,
     repoRoot: REPO_ROOT,
     evidenceDir: resolve(env.BRIDGE_EVIDENCE_DIR ?? join(REPO_ROOT, "evidence")),
+    runsDir: resolve(env.BRIDGE_RUNS_DIR ?? join(env.BRIDGE_EVIDENCE_DIR ?? join(REPO_ROOT, "evidence"), "runs")),
     // The policy compiled into the secure image (AgentFence rules + recorded system rules),
     // and AgentFence's own rules, from which the type table on Screen 3 is derived.
     secpolPath: resolve(env.BRIDGE_SECPOL ?? join(REPO_ROOT, "qnx", "secpol", "agentfence_secure.pol")),

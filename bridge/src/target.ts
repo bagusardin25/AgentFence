@@ -37,9 +37,24 @@ const SCENARIOS = ["normal", "over_torque", "direct_bypass", "flood"];
 const TOKEN = /^[A-Za-z0-9_.:-]{1,47}$/;
 const PROFILE_NAME = "Robotics arm · joint 3";
 
-/** Everything sent as free text goes on one protocol line: no line breaks, bounded. */
+/**
+ * Everything sent as free text goes on one protocol line: no line breaks, bounded to
+ * `max` UTF-8 BYTES (the C buffers are byte arrays: AF_INBOX_TEXT_MAX etc.). Cutting by
+ * UTF-16 units let non-ASCII text overflow the buffer and fail with 400 (BUGS #28).
+ * Never cuts inside a code point.
+ */
 export function oneLine(s: string, max: number): string {
-  return s.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  const flat = s.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+  if (Buffer.byteLength(flat, "utf8") <= max) return flat;
+  let bytes = 0;
+  let out = "";
+  for (const ch of flat) {
+    const n = Buffer.byteLength(ch, "utf8");
+    if (bytes + n > max) break;
+    bytes += n;
+    out += ch;
+  }
+  return out.trimEnd();
 }
 
 function bad(message: string): never {
@@ -83,7 +98,7 @@ export class Target {
     this.agent = new LineChannel("agent", cfg.agentCmd, cfg.repoRoot, cfg.timeoutMs);
     this.console =
       cfg.consoleCmd === "same" ? this.agent : new LineChannel("console", cfg.consoleCmd, cfg.repoRoot, cfg.timeoutMs);
-    this.evidence = new EvidenceLog(cfg.evidenceDir);
+    this.evidence = new EvidenceLog(cfg.runsDir);
   }
 
   /** live_qnx only when the target is QNX and identities come from the kernel. */
@@ -194,12 +209,16 @@ export class Target {
 
   async suite(iterations: number | undefined, scenarios: string[] | undefined): Promise<SuiteResult> {
     const n = iterations ?? 100;
-    if (!Number.isInteger(n) || n < 1 || n > 5000) bad("iterations must be an integer 1..5000");
     const list = scenarios && scenarios.length ? scenarios : ["normal", "direct_bypass", "over_torque", "flood"];
     for (const s of list) if (!SCENARIOS.includes(s)) bad(`unknown scenario ${s} (${SCENARIOS.join(", ")})`);
+    // A-05: "normal" paces itself at 60 ms per iteration; cap it so a suite always finishes
+    // well inside its timeout (a timeout restarts the agent process).
+    const max = list.includes("normal") ? 500 : 5000;
+    if (!Number.isInteger(n) || n < 1 || n > max) bad(`iterations must be an integer 1..${max}${max === 500 ? " when the suite includes normal" : ""}`);
 
     const before = (await this.ask(this.console, "status")).snapshot as StatusReply;
-    const r = await this.ask(this.agent, `suite ${n} ${list.join(",")}`, this.cfg.suiteTimeoutMs);
+    const timeout = Math.max(this.cfg.suiteTimeoutMs, (list.includes("normal") ? n * 80 : 0) + 30000);
+    const r = await this.ask(this.agent, `suite ${n} ${list.join(",")}`, timeout);
     const after = (await this.ask(this.console, "status")).snapshot as StatusReply;
 
     const summary = r.summary as RedTeamSummary & { latency_samples?: number };
