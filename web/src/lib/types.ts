@@ -244,4 +244,7 @@ export interface SearchResult {
   matches: SemanticMatch[];
   query_latency_us: number | null;
   source_mode: SourceMode;
+  /** Verified Replay only: the query was not recorded on QNX, so the browser scored it with
+   * the same lexical_v1 math and vault as the QNX core (labelled as such, never as QNX). */
+  browser_twin?: boolean;
 }

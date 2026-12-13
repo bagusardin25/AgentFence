@@ -428,7 +428,7 @@ export class MockEngine {
         notYet("qnx_boot.log", "QNX boots in QEMU and the AgentFence and motor devices appear"),
         notYet("secpol_proof.log", "The policy in effect and the exact error the agent gets when QNX refuses it"),
         notYet("sqlite_vec_test.log", "sqlite-vec tests running on QNX"),
-        notYet("redteam_report.json", "Results of 100+ attack attempts: who called, what was blocked, how long our code took"),
+        notYet("redteam_report.json", "Results of the attack test suite (25× each attack + a 500-call flood): who called, what was blocked, how long our code took"),
         notYet("eval_report.json", "How many new attacks are caught, and how many false alarms"),
         notYet("attack_probes.log", "Hostile clients, forked agents, a priority attack on the motor loop and a stalled driver, against the running system (qnx/scripts/attack_probes.sh)"),
         notYet("slog2_audit.log", "The QNX system log (slog2) for one full demo run"),

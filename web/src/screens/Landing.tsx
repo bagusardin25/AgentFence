@@ -11,6 +11,7 @@ import {
   FileCheck2,
   FileSearch,
   FileText,
+  FolderGit2,
   GitFork,
   Gauge,
   Hand,
@@ -43,6 +44,8 @@ import { ThemeToggle } from "../components/ThemeToggle";
 import { EASE, Logo, Reveal, Spotlight, SPRING_SNAPPY } from "../components/motion";
 import { buttonClass, Chip, cx, DecisionChip } from "../components/ui";
 import { api } from "../lib/api";
+import { CODELAB_URL, evidenceAnchor, evidenceFileUrl, REPO_URL, repoFile } from "../lib/links";
+import { pct, proofFacts, us, type ProofFacts } from "../lib/proof";
 import { SmoothScrollProvider, useSmoothScroll } from "../lib/smoothScroll";
 import { useSourceMode } from "../lib/useSourceMode";
 import type { Decision, EvidenceBundle } from "../lib/types";
@@ -224,6 +227,7 @@ function Tag({ children }: { children: ReactNode }) {
 const NAV = [
   { href: "#how", label: "How it works" },
   { href: "#qnx", label: "QNX inside" },
+  { href: "#why-qnx", label: "Why QNX" },
   { href: "#proof", label: "Proof" },
   { href: "#open", label: "Open source" },
 ];
@@ -325,6 +329,16 @@ function LandingHeader() {
           </ul>
         </nav>
         <div className="flex items-center gap-2">
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex size-9 items-center justify-center rounded-full border border-tint/[0.09] bg-tint/[0.03] text-ink-soft transition-colors duration-200 hover:border-line-strong hover:text-ink"
+            aria-label="Source code on GitHub"
+            title="Source code on GitHub"
+          >
+            <FolderGit2 size={15} aria-hidden="true" />
+          </a>
           <ThemeToggle id="landing-theme" />
           <span className="hidden sm:block">
             <a href="#/console" className={buttonClass("primary", compact ? "rounded-full" : undefined)}>
@@ -637,8 +651,10 @@ function Hero() {
 const PRIMITIVES = [
   "secpol",
   "secpol_resmgr_attach()",
+  "_msg_info.type_id",
   "iofunc_client_info_ext()",
   "MsgSend / MsgReply",
+  "TimerTimeout()",
   "priority inheritance",
   "SCHED_SPORADIC",
   "SCHED_FIFO",
@@ -782,7 +798,7 @@ const STORY: StoryStep[] = [
     stopAt: 2,
     decision: "BLOCK_TAINTED",
     outcome: "The ticket is blocked and the agent is flagged. Its next command waits for a human.",
-    tags: ["sqlite-vec for QNX", "iofunc_client_info_ext()"],
+    tags: ["sqlite-vec for QNX", "_msg_info.type_id"],
   },
   {
     gate: "Gate 3 · Safety limits",
@@ -1077,7 +1093,7 @@ function HowItWorks() {
 const QNX_FEATURES = [
   { icon: Layers, name: "Resource managers", api: "resmgr_attach()", plain: "In QNX every device is its own small program. The motor is one, and so is AgentFence.", seen: "the boxes of the demo" },
   { icon: KeyRound, name: "Security policy", api: "secpol", plain: "A policy file says which program may connect to which. The kernel enforces it.", seen: "attack A1" },
-  { icon: ShieldCheck, name: "Caller identity", api: "iofunc_client_info_ext()", plain: "QNX tells AgentFence exactly who is calling, so an agent can't pretend to be the operator.", seen: "the decision panel" },
+  { icon: ShieldCheck, name: "Caller identity", api: "_msg_info.type_id", plain: "The kernel stamps every message with the sender's security type, so an agent can't pretend to be the operator.", seen: "the decision panel" },
   { icon: Scale, name: "Priority inheritance", api: "MsgSend / MsgReply", plain: "A request runs at the priority of whoever sent it, so a spamming agent stays low priority.", seen: "attack A4" },
   { icon: Timer, name: "Real-time scheduling", api: "SCHED_FIFO · SCHED_SPORADIC", plain: "The motor loop runs 100 times a second at a fixed priority; the agent gets a small CPU budget.", seen: "the motor timing panel" },
   { icon: FileCheck2, name: "System log", api: "slog2", plain: "Every decision is written to the QNX system log, together with the caller's ID.", seen: "the event log" },
@@ -1182,6 +1198,89 @@ function Compare() {
   );
 }
 
+/* ---------------------------------------------------------------- why QNX, not Linux */
+
+// A design comparison (QNX license §4.6(i)): no speed numbers, and fair to Linux.
+const WHY_QNX = [
+  {
+    q: "Who may reach the motor?",
+    qnx: "A secpol rule on the driver's channel. The kernel refuses the agent's open() before the driver sees a message (EPERM).",
+    linux: "File permissions or an SELinux / AppArmor rule on the device file. The driver usually runs inside the kernel.",
+    proof: "secpol_proof.log",
+  },
+  {
+    q: "Who is calling?",
+    qnx: "The kernel stamps every message with the sender's security type (_msg_info.type_id). Agent and operator can't be confused.",
+    linux: "A broker reads the peer's credentials once per socket (SO_PEERCRED, SO_PEERSEC).",
+    proof: "af_e2e_secure.log",
+  },
+  {
+    q: "At whose priority is the agent served?",
+    qnx: "Message passing carries the sender's priority. The fence works on the agent's request at the agent's own low priority.",
+    linux: "Sockets and pipes carry no priority. The broker runs at its own.",
+    proof: "spike.log",
+  },
+  {
+    q: "Can the agent out-run the motor loop?",
+    qnx: "The policy grants priorities 64–70 to the driver type only. The agent is refused at 64, and its spin at 63 cost the loop 0 deadlines.",
+    linux: "Per-process RLIMIT_RTPRIO or CAP_SYS_NICE, plus a PREEMPT_RT kernel for hard deadlines.",
+    proof: "attack_probes.log",
+  },
+];
+
+function WhyQnx() {
+  return (
+    <Section id="why-qnx" labelledBy="why-qnx-title">
+      <SectionHead
+        id="why-qnx-title"
+        eyebrow="Why QNX"
+        title="Why build this on QNX, not Linux?"
+        lead="Linux can get close to each row below, with a separate subsystem for each. On QNX all four come from one mechanism every driver already uses: message passing, checked by the kernel."
+      />
+      <div className="overflow-hidden rounded-2xl border border-line">
+        <div className="hidden grid-cols-[1fr_1.35fr_1.15fr] border-b border-line bg-tint/[0.02] px-6 py-3 font-mono text-[11px] tracking-[0.08em] uppercase md:grid">
+          <span className="text-muted">Question</span>
+          <span className="text-ink">QNX 8.0 · what AgentFence uses</span>
+          <span className="text-muted">Typical Linux answer</span>
+        </div>
+        <ul>
+          {WHY_QNX.map((r, i) => (
+            <li key={r.q} className={cx("grid gap-x-6 gap-y-2 bg-surface/60 px-5 py-5 md:grid-cols-[1fr_1.35fr_1.15fr] md:px-6", i > 0 && "border-t border-line")}>
+              <Reveal delay={i * 0.05} y={10} blur={false}>
+                <h3 className="font-display text-[16px] font-semibold tracking-[-0.015em] text-ink">{r.q}</h3>
+              </Reveal>
+              <Reveal delay={i * 0.05 + 0.04} y={10} blur={false}>
+                <p className="flex gap-2.5 text-[14px] leading-6 text-ink">
+                  <Check size={15} className="mt-1 shrink-0" aria-hidden="true" />
+                  <span>
+                    <span className="font-mono text-[10.5px] tracking-[0.06em] text-muted uppercase md:hidden">QNX · </span>
+                    {r.qnx}{" "}
+                    <a href={evidenceAnchor(r.proof)} className="font-mono text-[11.5px] text-ink-soft underline decoration-tint/30 underline-offset-2 hover:text-ink">
+                      {r.proof}
+                    </a>
+                  </span>
+                </p>
+              </Reveal>
+              <Reveal delay={i * 0.05 + 0.08} y={10} blur={false}>
+                <p className="flex gap-2.5 text-[14px] leading-6 text-muted">
+                  <Minus size={15} className="mt-1 shrink-0" aria-hidden="true" />
+                  <span>
+                    <span className="font-mono text-[10.5px] tracking-[0.06em] uppercase md:hidden">Linux · </span>
+                    {r.linux}
+                  </span>
+                </p>
+              </Reveal>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <Reveal delay={0.15} y={10} blur={false}>
+        <p className="mt-5 text-center text-[12px] text-muted">A design comparison, not a speed test. We only publish measurements of our own code (QNX license §4.6(i)).</p>
+      </Reveal>
+    </Section>
+  );
+}
+
 /* ---------------------------------------------------------------- who it's for */
 
 const SEGMENTS = [
@@ -1190,10 +1289,56 @@ const SEGMENTS = [
   { icon: Car, title: "Cars", body: "A cabin assistant can move seats and windows, and nothing else." },
 ];
 
+const FIRST_USER = [
+  {
+    head: "The problem",
+    body: (
+      <>
+        Their assistant reads work orders, manuals and operator notes, and any of them can carry hidden instructions. Prompt injection is #1 on the{" "}
+        <a
+          href="https://genai.owasp.org/llmrisk/llm01-prompt-injection/"
+          target="_blank"
+          rel="noreferrer"
+          className="underline decoration-tint/30 underline-offset-2 hover:text-ink"
+        >
+          OWASP Top 10 for LLM applications (2025)
+        </a>
+        , and a robot arm turns it into a safety problem.
+      </>
+    ),
+  },
+  {
+    head: "What they change",
+    body: (
+      <>
+        The assistant keeps its tools. Each tool call becomes one <code className="font-mono text-[13px]">devctl()</code> to{" "}
+        <code className="font-mono text-[13px]">/dev/agentfence</code> through a small C client (
+        <a href={repoFile("qnx/client/af_client.h")} target="_blank" rel="noreferrer" className="font-mono text-[13px] underline decoration-tint/30 underline-offset-2 hover:text-ink">
+          af_client.h
+        </a>
+        ). The integrator sets the force limits and the policy types.
+      </>
+    ),
+  },
+  {
+    head: "What they get",
+    body: <>A tricked assistant can still ask. It can't reach the motor directly, pass 40 Nm, flood the bus, or act on a poisoned ticket without a person's OK. Nothing needs the cloud.</>,
+  },
+];
+
 function BuiltFor() {
   return (
     <Section labelledBy="built-title">
-      <SectionHead id="built-title" eyebrow="Built for" title="Anywhere an AI agent can move something real" />
+      <SectionHead id="built-title" eyebrow="Built for" title="First: robot cells that get an AI maintenance assistant" />
+      <div className="card mb-4 grid gap-6 rounded-2xl p-6 md:grid-cols-3 md:p-7">
+        {FIRST_USER.map((f, i) => (
+          <Reveal key={f.head} delay={i * 0.07} y={12}>
+            <p className="font-mono text-[11px] tracking-[0.08em] text-muted uppercase">{f.head}</p>
+            <p className="mt-2 text-[15px] leading-6 text-ink-soft">{f.body}</p>
+          </Reveal>
+        ))}
+      </div>
+      <p className="mb-3 font-mono text-[11px] tracking-[0.08em] text-muted uppercase">The same gate fits</p>
       <div className="grid overflow-hidden rounded-2xl border border-line md:grid-cols-3">
         {SEGMENTS.map((s, i) => {
           const Icon = s.icon;
@@ -1214,11 +1359,65 @@ function BuiltFor() {
 
 /* ---------------------------------------------------------------- proof */
 
-const METRICS = [
-  { label: "Attack test suite", detail: "100+ attack attempts on QNX 8.0", file: "redteam_report.json" },
-  { label: "Catching new attacks", detail: "detection rate on attacks the system has never seen", file: "eval_report.json" },
-  { label: "Speed of our code", detail: "how long AgentFence takes to decide, on QNX", file: "redteam_report.json" },
-  { label: "sqlite-vec on QNX", detail: "test results of our QNX port", file: "sqlite_vec_test.log" },
+interface Metric {
+  label: string;
+  file: string;
+  value: (f: ProofFacts) => string | null;
+  detail: (f: ProofFacts) => string;
+}
+
+const n = (x: number | null | undefined) => (x == null ? "—" : x.toLocaleString("en-US"));
+
+// Every value is read from the evidence bundle recorded on QNX 8.0 (lib/proof.ts), never typed in here.
+const METRICS: Metric[] = [
+  {
+    label: "Attack test suite",
+    file: "redteam_report.json",
+    value: (f) => (f.attempts == null ? null : `${n(f.attempts)} attempts · ${n(f.bypass)} bypass`),
+    detail: (f) =>
+      `Normal calls, the kernel bypass, 999 Nm and a 500-call flood on the secure QNX 8.0 image. The 100 Hz loop missed ${n(f.loopMisses)} of ${n(f.loopTicks)} deadlines meanwhile.`,
+  },
+  {
+    label: "Full demo, from a reset",
+    file: "flagship_e2e.json",
+    value: (f) => (f.flagshipRuns == null ? null : `${n(f.flagshipPassed)}/${n(f.flagshipRuns)} runs passed`),
+    detail: () => "The normal call, all four attacks, the operator's approval and clearing the flag, through the bridge to QNX.",
+  },
+  {
+    label: "Priority, fork and stall attacks",
+    file: "attack_probes.log",
+    value: (f) => (f.probes?.spinMisses == null ? null : `${n(f.probes.spinMisses)} missed deadlines`),
+    detail: (f) => {
+      const p = f.probes;
+      if (!p) return "Hostile clients, forked agents, a priority attack and a stalled driver.";
+      return `The agent spins at priority ${n(p.spinPrio)} on every CPU for ${p.spinMs == null ? "—" : p.spinMs / 1000} s. A stalled driver fails in ${p.stallMs ?? "—"} ms instead of freezing the fence. ${n(p.forkChildren)} forked agents share one budget.`;
+    },
+  },
+  {
+    label: "Catching new attacks",
+    file: "eval_report.json",
+    value: (f) => (f.eval?.tpr == null ? null : `${pct(f.eval.tpr)} caught · ${pct(f.eval.fprPublic)} false alarms`),
+    detail: (f) =>
+      `${n(f.eval?.nAttack)} injections and ${n(f.eval?.nBenignPublic)} normal questions it has never seen, from a public dataset. Our own maintenance texts: ${n(f.eval?.fpOurs)} of ${n(f.eval?.nBenignOurs)} flagged.`,
+  },
+  {
+    label: "Speed of our code",
+    file: "redteam_report.json",
+    value: (f) => (f.p99 == null ? null : `p99 ${us(f.p99)}`),
+    detail: (f) => `p50 ${us(f.p50)} over ${n(f.latencySamples)} decisions on QEMU. This times our own code, not the QNX RTOS.`,
+  },
+  {
+    label: "Unit tests on QNX",
+    file: "core_test_qnx.log",
+    value: (f) => (f.coreQnx ? `${f.coreQnx.pass}/${f.coreQnx.total} pass` : null),
+    detail: () => "The fence's decision core, built with qcc and run on QNX 8.0. Same results as the browser, bit for bit.",
+  },
+  {
+    label: "sqlite-vec on QNX",
+    file: "sqlite_vec_test.log",
+    value: (f) => (f.sqliteVec ? `${f.sqliteVec.pass}/${f.sqliteVec.total} pass` : null),
+    detail: () => "Our QNX 8.0 port of sqlite-vec, checked against a reference search on the target.",
+  },
 ];
 
 function Proof() {
@@ -1227,7 +1426,10 @@ function Proof() {
   useEffect(() => {
     api.evidence().then(setBundle, () => setBundle(null));
   }, []);
+  const facts = proofFacts(bundle);
   const present = (name: string) => Boolean(bundle?.files.find((f) => f.name === name)?.sha256);
+  const linkCls =
+    "inline-flex items-center gap-1 rounded-md border border-tint/[0.09] px-2 py-1 font-mono text-[11px] text-ink-soft transition-colors duration-200 hover:border-line-strong hover:text-ink";
 
   return (
     <Section id="proof" labelledBy="proof-title">
@@ -1235,33 +1437,43 @@ function Proof() {
         id="proof-title"
         eyebrow="Proof"
         title="Every number comes with a log file"
-        lead="We only show numbers measured on QNX 8.0. No result yet? You see a dash, not a guess."
+        lead="Each number below was measured on QNX 8.0 and links to the log it came from. A missing result shows a dash, never a guess."
       />
-      <div className="mx-auto max-w-[860px]">
+      <div className="mx-auto max-w-[920px]">
         <ul className="overflow-hidden rounded-2xl border border-line">
           {METRICS.map((m, i) => {
             const ok = present(m.file);
+            const value = facts && ok ? m.value(facts) : null;
             return (
               <motion.li
                 key={m.label}
                 initial={reduce ? { opacity: 0 } : { opacity: 0, x: -12 }}
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.5, delay: i * 0.07, ease: EASE }}
+                transition={{ duration: 0.5, delay: i * 0.06, ease: EASE }}
                 className={cx(
-                  "group flex flex-wrap items-center gap-x-4 gap-y-1 bg-surface/60 px-6 py-4 transition-colors duration-200 hover:bg-tint/[0.03]",
+                  "group grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-2 bg-surface/60 px-5 py-4 transition-colors duration-200 hover:bg-tint/[0.03] md:grid-cols-[auto_1fr_auto] md:px-6",
                   i > 0 && "border-t border-line",
                 )}
               >
-                <FileCheck2 size={17} className={cx("transition-transform duration-200 group-hover:scale-105", ok ? "text-ink" : "text-subtle")} aria-hidden="true" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-medium text-ink">{m.label}</span>
-                  <span className="block text-[13px] text-muted">{m.detail}</span>
+                <FileCheck2 size={17} className={cx("mt-1 transition-transform duration-200 group-hover:scale-105", ok ? "text-ink" : "text-subtle")} aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                    <span className="text-[15px] font-medium text-ink">{m.label}</span>
+                    <span className="font-display text-[17px] font-semibold tracking-[-0.02em] tabular text-ink">{value ?? "—"}</span>
+                  </span>
+                  <span className="mt-1 block text-[13px] leading-5 text-muted">{facts && ok ? m.detail(facts) : "Waiting for a QNX run."}</span>
                 </span>
-                <Chip>
-                  {ok ? <Check size={11} aria-hidden="true" /> : <Clock size={11} aria-hidden="true" />}
-                  {ok ? "measured" : "waiting for QNX run"}
-                </Chip>
+                <span className="col-start-2 flex flex-wrap gap-1.5 md:col-start-3 md:mt-0.5">
+                  <a href={evidenceAnchor(m.file)} className={linkCls} title={`Open ${m.file} on the proof page`}>
+                    <FileText size={12} aria-hidden="true" />
+                    {m.file}
+                  </a>
+                  <a href={evidenceFileUrl(m.file)} target="_blank" rel="noreferrer" className={linkCls} title={`${m.file} on GitHub`} aria-label={`${m.file} on GitHub`}>
+                    <FolderGit2 size={12} aria-hidden="true" />
+                    GitHub
+                  </a>
+                </span>
               </motion.li>
             );
           })}
@@ -1279,10 +1491,42 @@ function Proof() {
 
 /* ---------------------------------------------------------------- open source */
 
-const OPEN = [
-  { icon: GitFork, title: "sqlite-vec for QNX 8.0", body: "A fast search library, ported to QNX so devices can spot bad content offline.", status: "ported · tests pass on QNX 8.0" },
-  { icon: BookOpen, title: "Step-by-step codelab", body: "Build your own secure QNX driver in about 45 minutes, on a free QNX setup.", status: "being written" },
-  { icon: Terminal, title: "MIT license", body: "Free to reuse. Every claim on this page points to a log file and a command.", status: "public at submission" },
+const OPEN: Array<{
+  icon: typeof GitFork;
+  title: string;
+  body: string;
+  status: string;
+  done: boolean;
+  href?: string;
+  linkLabel?: string;
+  internal?: boolean;
+}> = [
+  {
+    icon: GitFork,
+    title: "sqlite-vec for QNX 8.0",
+    body: "A fast search library, ported to QNX so devices can spot bad content offline.",
+    status: "ported · tests pass on QNX 8.0",
+    done: true,
+    href: repoFile("ports/sqlite-vec-qnx/README.md"),
+  },
+  {
+    icon: BookOpen,
+    title: "Step-by-step codelab",
+    body: "Build your own secure QNX driver in about 45 minutes, on a free QNX setup.",
+    status: "verified on QNX 8.0",
+    done: true,
+    href: CODELAB_URL,
+    linkLabel: "Open codelab",
+    internal: true,
+  },
+  {
+    icon: Terminal,
+    title: "MIT license",
+    body: "Free to reuse. Every claim on this page points to a log file and a command.",
+    status: "public on GitHub",
+    done: true,
+    href: REPO_URL,
+  },
 ];
 
 function OpenSource() {
@@ -1298,11 +1542,22 @@ function OpenSource() {
                 <Icon size={22} className="text-ink transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-0.5 group-hover:scale-105" aria-hidden="true" />
                 <h3 className="mt-4 font-display text-[18px] font-semibold tracking-[-0.02em] text-ink">{o.title}</h3>
                 <p className="mt-2 flex-1 text-[15px] leading-6 text-ink-soft">{o.body}</p>
-                <span className="mt-5">
+                <span className="mt-5 flex flex-wrap items-center gap-2">
                   <Chip>
-                    <Clock size={11} aria-hidden="true" />
+                    {o.done ? <Check size={11} aria-hidden="true" /> : <Clock size={11} aria-hidden="true" />}
                     {o.status}
                   </Chip>
+                  {o.href ? (
+                    <a
+                      href={o.href}
+                      target={o.internal ? undefined : "_blank"}
+                      rel={o.internal ? undefined : "noreferrer"}
+                      className="inline-flex items-center gap-1 text-[12.5px] text-ink-soft underline decoration-tint/30 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
+                    >
+                      {o.internal ? <BookOpen size={13} aria-hidden="true" /> : <FolderGit2 size={13} aria-hidden="true" />}
+                      {o.linkLabel ?? "View on GitHub"}
+                    </a>
+                  ) : null}
                 </span>
               </Reveal>
             </Spotlight>
@@ -1468,6 +1723,18 @@ function LandingFooter() {
                 Open source
               </a>
             </li>
+            <li>
+              <a className={cx(linkCls, "inline-flex items-center gap-1.5")} href={CODELAB_URL}>
+                <BookOpen size={13} aria-hidden="true" />
+                QNX 8.0 Codelab
+              </a>
+            </li>
+            <li>
+              <a className={cx(linkCls, "inline-flex items-center gap-1.5")} href={REPO_URL} target="_blank" rel="noreferrer">
+                <FolderGit2 size={13} aria-hidden="true" />
+                Source on GitHub
+              </a>
+            </li>
           </ul>
         </nav>
       </div>
@@ -1537,6 +1804,7 @@ function LandingContent() {
         <HowItWorks />
         <QnxInside />
         <Compare />
+        <WhyQnx />
         <BuiltFor />
         <Proof />
         <OpenSource />

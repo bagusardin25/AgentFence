@@ -1,8 +1,9 @@
-import { Check, ChevronDown, Copy, Download, FileCheck2, FileClock, Lock, Shield, Sliders, X } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, FileCheck2, FileClock, FolderGit2, Lock, Shield, Sliders, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { EASE, PageHeader, Reveal } from "../components/motion";
 import { api } from "../lib/api";
+import { evidenceFileUrl, REPO_URL } from "../lib/links";
 import type { EvidenceBundle, FencePolicy } from "../lib/types";
 import { Button, Chip, cx, SectionTitle } from "../components/ui";
 
@@ -56,6 +57,21 @@ export function Evidence() {
       (e) => setErr(e instanceof Error ? e.message : String(e)),
     );
   }, []);
+
+  // #/evidence?file=attack_probes.log (linked from the landing page's Proof list) opens that file.
+  useEffect(() => {
+    if (!bundle) return;
+    const openFromHash = () => {
+      const q = window.location.hash.split("?")[1] ?? "";
+      const name = new URLSearchParams(q).get("file");
+      if (!name || !bundle.files.some((f) => f.name === name)) return;
+      setOpen(name);
+      requestAnimationFrame(() => document.getElementById(`file-${name}`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
+    };
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+    return () => window.removeEventListener("hashchange", openFromHash);
+  }, [bundle]);
 
   const copy = async () => {
     if (!policy) return;
@@ -279,7 +295,7 @@ export function Evidence() {
             const isOpen = open === f.name;
             const present = Boolean(f.sha256);
             return (
-              <li key={f.name} className="px-4 py-3 transition-colors hover:bg-tint/[0.02]">
+              <li key={f.name} id={`file-${f.name}`} className="scroll-mt-24 px-4 py-3 transition-colors hover:bg-tint/[0.02]">
                 <div className="flex flex-wrap items-center gap-2.5">
                   {present ? (
                     <FileCheck2 size={15} className="shrink-0 text-ink" aria-hidden="true" />
@@ -293,6 +309,18 @@ export function Evidence() {
                   <span className="min-w-0 flex-1 basis-full text-[12px] text-muted sm:basis-auto">
                     {f.description}
                   </span>
+                  {present ? (
+                    <a
+                      href={evidenceFileUrl(f.name)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-7 items-center gap-1 rounded-md px-2 font-mono text-[11px] text-ink-soft transition-colors hover:bg-tint/[0.05] hover:text-ink"
+                      aria-label={`${f.name} on GitHub`}
+                    >
+                      <FolderGit2 size={13} aria-hidden="true" />
+                      GitHub
+                    </a>
+                  ) : null}
                   {f.content ? (
                     <Button
                       variant="ghost"
@@ -345,7 +373,15 @@ export function Evidence() {
                 : "not yet built on QNX SDP 8.0"}
             </strong>
           </span>
-          <span>Codelab: not yet published</span>
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-ink-soft transition-colors hover:text-ink"
+          >
+            <FolderGit2 size={12} aria-hidden="true" />
+            source and every file above on GitHub
+          </a>
         </div>
       </section>
       </Reveal>

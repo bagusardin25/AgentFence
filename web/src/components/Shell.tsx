@@ -1,7 +1,8 @@
-import { Cpu, Database, FileCheck2, FlaskConical, Radio, ShieldCheck, Terminal, Unplug } from "lucide-react";
+import { Cpu, Database, FileCheck2, FlaskConical, FolderGit2, Radio, ShieldCheck, Terminal, Unplug } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { API_MODE } from "../lib/api";
+import { REPO_URL } from "../lib/links";
 import { useSourceMode, type ShownMode } from "../lib/useSourceMode";
 import type { Route } from "../lib/useHashRoute";
 import { BackToTop } from "./BackToTop";
@@ -158,6 +159,16 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
           <div className="order-2 flex items-center gap-2.5 md:order-3">
             <PlatformChip />
             <ModeBadge />
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex size-8 items-center justify-center rounded-full border border-tint/[0.09] bg-tint/[0.03] text-ink-soft transition-colors duration-200 hover:border-line-strong hover:text-ink"
+              aria-label="Source code on GitHub"
+              title="Source code on GitHub"
+            >
+              <FolderGit2 size={14} aria-hidden="true" />
+            </a>
             <ThemeToggle id="app-theme" />
           </div>
         </div>
@@ -183,7 +194,10 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
       <footer id="site-footer" className="relative z-10 mt-6 border-t border-line bg-canvas/80">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-[11px] text-muted md:px-6">
           <p>
-            Measurements shown here describe our own code on QEMU, never the QNX RTOS itself (QNX Everywhere license §4.6(i)).
+            Measurements shown here describe our own code on QEMU, never the QNX RTOS itself (QNX Everywhere license §4.6(i)) ·{" "}
+            <a href={REPO_URL} target="_blank" rel="noreferrer" className="text-ink-soft underline decoration-tint/30 underline-offset-2 hover:text-ink">
+              source on GitHub (MIT)
+            </a>
           </p>
           <div className="hidden items-center gap-3 font-mono text-[10.5px] text-muted sm:flex">
             <span className="inline-flex items-center gap-1">
