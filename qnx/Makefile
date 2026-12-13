@@ -91,7 +91,7 @@ host-vault-test:
 bundle: all
 	rm -rf build/bundle && mkdir -p build/bundle
 	cp $(BINS) build/bundle/
-	cp data/vault_seed.tsv core/tests/golden_queries.tsv core/tests/golden_cosine.tsv core/tests/golden_tokens.tsv build/bundle/
+	cp data/vault_seed.tsv data/vault_train.tsv core/tests/golden_queries.tsv core/tests/golden_cosine.tsv core/tests/golden_tokens.tsv core/tests/golden_windows.tsv build/bundle/
 	cp scripts/start_agentfence.sh build/bundle/
 	@echo "bundle ready: qnx/build/bundle (copy with qnx/scripts/deploy.sh <vm-ip>)"
 

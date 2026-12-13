@@ -25,6 +25,8 @@ interface Waiter {
   resolve: (r: Reply) => void;
   reject: (e: Error) => void;
   timer: NodeJS.Timeout;
+  /** The process this request was written to; only it may answer or fail it. */
+  child: ChildProcessWithoutNullStreams;
 }
 
 export class LineChannel {
@@ -60,7 +62,9 @@ export class LineChannel {
       windowsHide: true,
     });
     this.starts += 1;
-    createInterface({ input: child.stdout }).on("line", (line) => this.onLine(line));
+    // Lines from a process we already gave up on (timed out, replaced) are dropped, so a
+    // late reply can never answer the next request (BUGS #35).
+    createInterface({ input: child.stdout }).on("line", (line) => this.onLine(child, line));
     createInterface({ input: child.stderr }).on("line", (line) => {
       this.stderrTail.push(line);
       if (this.stderrTail.length > 50) this.stderrTail.shift();
@@ -80,24 +84,24 @@ export class LineChannel {
 
   private onDown(child: ChildProcessWithoutNullStreams, err: Error): void {
     if (this.child === child) this.child = null;
-    this.settle(null, err);
+    this.settle(child, null, err);
   }
 
-  private onLine(line: string): void {
+  private onLine(child: ChildProcessWithoutNullStreams, line: string): void {
     if (!line.trim()) return;
     let parsed: Reply;
     try {
       parsed = JSON.parse(line) as Reply;
     } catch {
-      this.settle(null, new ChannelError(502, `${this.name} sent a non-JSON line: ${line.slice(0, 120)}`));
+      this.settle(child, null, new ChannelError(502, `${this.name} sent a non-JSON line: ${line.slice(0, 120)}`));
       return;
     }
-    this.settle(parsed, null);
+    this.settle(child, parsed, null);
   }
 
-  private settle(reply: Reply | null, err: Error | null): void {
+  private settle(from: ChildProcessWithoutNullStreams, reply: Reply | null, err: Error | null): void {
     const w = this.waiter;
-    if (!w) return;
+    if (!w || w.child !== from) return;
     this.waiter = null;
     clearTimeout(w.timer);
     if (err) w.reject(err);
@@ -113,9 +117,12 @@ export class LineChannel {
         const timer = setTimeout(() => {
           this.waiter = null;
           reject(new ChannelError(504, `${this.name}: no reply within ${timeoutMs} ms`));
-          child.kill(); // the reply order is lost; start fresh on the next request
+          // The reply order is lost: forget this process now (not when it exits), so the
+          // next request starts a fresh one instead of failing on this one's exit.
+          if (this.child === child) this.child = null;
+          child.kill();
         }, timeoutMs);
-        this.waiter = { resolve, reject, timer };
+        this.waiter = { resolve, reject, timer, child };
         child.stdin.write(line + "\n");
       });
     const p = this.queue.then(run, run);

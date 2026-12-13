@@ -1,6 +1,7 @@
 import { Check, ChevronDown, Copy, Download, FileCheck2, FileClock, Lock, Shield, Sliders, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
+import { EASE, PageHeader, Reveal } from "../components/motion";
 import { api } from "../lib/api";
 import type { EvidenceBundle, FencePolicy } from "../lib/types";
 import { Button, Chip, cx, SectionTitle } from "../components/ui";
@@ -21,7 +22,7 @@ function PolicyLine({ line }: { line: string }) {
     let cls = "font-medium text-accent";
     if (val === "agent_untrusted_t") cls = "font-medium text-ink";
     else if (val === "hwdev_t") cls = "font-medium text-ink";
-    else if (val === "agentfence_t") cls = "font-medium text-sky-700 dark:text-sky-300";
+    else if (val === "agentfence_t") cls = "font-semibold text-ink underline decoration-line-strong underline-offset-2";
     else if (val === "operator_t") cls = "font-medium text-ink";
     else if (val.startsWith("/dev/")) cls = "text-ink";
     tokens.push({ text: val, cls });
@@ -91,28 +92,23 @@ export function Evidence() {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Editorial Header */}
-      <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
-        <div>
-          <div className="mb-1.5 flex items-center gap-2">
-            <span className="eyebrow text-accent">QNX 8.0 SECPOL + EVIDENCE</span>
-            <span className="h-px w-6 bg-tint/15" aria-hidden="true" />
-            <span className="font-mono text-[10.5px] text-muted">read only</span>
-          </div>
-          <h1 className="font-display text-[24px] leading-[1.12] font-semibold tracking-[-0.03em] text-ink md:text-[30px]">
-            The rules QNX enforces, and the proof they ran.
-          </h1>
-          <p className="mt-1.5 max-w-[76ch] text-[13px] leading-5 text-ink-soft">
+      <PageHeader
+        eyebrow="QNX 8.0 SECPOL + EVIDENCE"
+        meta="read only"
+        title="The rules QNX enforces, and the proof they ran."
+        lead={
+          <>
             This is the security policy built into the QNX image (<code className="font-mono text-[12px] text-ink">mkqnximage --policy … --secpol=secure</code>), and the log files from our test runs. Each file shows a fingerprint (sha256), so anyone can check it was not changed.
-          </p>
-        </div>
-
-        <div className="inline-flex items-center gap-2 self-start rounded-full border border-tint/[0.09] bg-tint/[0.03] px-3 py-1.5 font-mono text-[11px] md:self-end">
+          </>
+        }
+        aside={
+          <div className="inline-flex items-center gap-2 rounded-full border border-tint/[0.09] bg-tint/[0.03] px-3 py-1.5 font-mono text-[11px]">
           <Lock size={12.5} className="text-accent" aria-hidden="true" />
           <span className="text-muted">policy</span>
           <span className="font-semibold text-ink">built into the QNX image</span>
         </div>
-      </div>
+        }
+      />
 
       {err ? (
         <p className="rounded-xl border border-deny-line bg-deny-bg px-3.5 py-2.5 text-[13px] text-deny" role="alert">
@@ -122,6 +118,7 @@ export function Evidence() {
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_440px]">
         {/* IDE-grade Security Policy Viewer */}
+        <Reveal delay={0.08} y={18} className="min-w-0">
         <section className="card min-w-0 overflow-hidden" aria-label="Security policy">
           <SectionTitle
             tag="SECPOL"
@@ -142,7 +139,13 @@ export function Evidence() {
           />
           {policy ? (
             <div className="bg-well">
-              <pre className="overflow-x-auto p-0 font-mono text-[12px] leading-[1.7] text-ink-soft">
+              {/* Scrolls inside: the full policy is ~580 lines, and the evidence list below it must
+                  not be buried ~12,000 px down the page (FRONTEND_FINDINGS F-01). */}
+              <pre
+                className="max-h-[70vh] overflow-auto p-0 font-mono text-[12px] leading-[1.7] text-ink-soft"
+                tabIndex={0}
+                aria-label={`${policyFile}, ${policy.secpol_source.trimEnd().split("\n").length} lines, scrollable`}
+              >
                 <code className="block py-3.5">
                   {policy.secpol_source.trimEnd().split("\n").map((l, i) => (
                     <span key={i} className="grid grid-cols-[44px_1fr] transition-colors hover:bg-tint/[0.025]">
@@ -159,9 +162,10 @@ export function Evidence() {
             <div className="m-4 h-64 animate-pulse rounded-xl bg-tint/[0.04]" />
           )}
         </section>
+        </Reveal>
 
         {/* Right column: Channel Connect Matrix + Runtime Limits */}
-        <div className="flex min-w-0 flex-col gap-4">
+        <Reveal delay={0.14} y={18} className="flex min-w-0 flex-col gap-4">
           <section className="card overflow-hidden" aria-label="Channel connect matrix">
             <SectionTitle tag="MATRIX" title="Who may connect to whom" hint="enforced by the QNX kernel" />
             <div className="overflow-x-auto p-4">
@@ -253,10 +257,11 @@ export function Evidence() {
               <div className="m-4 h-24 animate-pulse rounded-xl bg-tint/[0.04]" />
             )}
           </section>
-        </div>
+        </Reveal>
       </div>
 
       {/* Judge Evidence Vault */}
+      <Reveal y={18}>
       <section className="card overflow-hidden" aria-label="Evidence files">
         <SectionTitle
           tag="PROOF"
@@ -315,6 +320,7 @@ export function Evidence() {
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.32, ease: EASE }}
                       className="mt-2.5 max-h-72 overflow-auto rounded-lg border border-tint/[0.08] bg-well p-3 font-mono text-[11px] leading-[1.6] text-ink-soft"
                     >
                       {f.content}
@@ -342,6 +348,7 @@ export function Evidence() {
           <span>Codelab: not yet published</span>
         </div>
       </section>
+      </Reveal>
     </div>
   );
 }

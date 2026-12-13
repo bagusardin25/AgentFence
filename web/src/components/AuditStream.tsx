@@ -81,12 +81,13 @@ export function AuditStream({
               return (
                 <motion.li
                   key={e.event_id}
-                  initial={{ opacity: 0, x: -8, backgroundColor: "rgba(99, 102, 241, 0.14)" }}
-                  animate={{ opacity: 1, x: 0, backgroundColor: isSelected ? "rgba(99, 102, 241, 0.09)" : "rgba(0, 0, 0, 0)" }}
-                  transition={{ duration: 0.28 }}
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                   className={cx(
-                    "border-l-2 transition-colors",
+                    "border-l-2 transition-colors duration-300",
                     tone.borderLeft,
+                    isSelected && "bg-tint/[0.06]",
                     onSelect && "hover:bg-tint/[0.035]",
                   )}
                 >

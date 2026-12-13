@@ -40,3 +40,21 @@ docs
 
 .vercel
 .env*
+
+# scripts/verify.sh step logs
+.verify/
+
+# host-simulator eval runs (not QNX); the QNX result is evidence/eval_report.json
+eval/results/
+
+# keys and credentials: none are in the repo; this keeps it that way
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+known_hosts
+.npmrc
+# a QNX VM work dir made inside the repo holds the image's SSH host key
+af-vm*/

@@ -1,2 +1,6 @@
 .vercel
 .env*
+# Non-secret mode presets, needed by `vite --mode live|replay` (README step 5)
+!.env.live
+!.env.replay
+!.env.example

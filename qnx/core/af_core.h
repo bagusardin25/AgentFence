@@ -40,6 +40,15 @@ void   af_embed_lexical(const char *text, float out[AF_EMBED_DIM]);
 /* Number of lexical_v1 tokens (lower-cased [a-z0-9] runs, stop words removed) —
  * the same count as tokenize(text).length in web/src/mocks/embed.ts. */
 int    af_lexical_token_count(const char *text);
+/* Sliding windows over the lexical_v1 token list (BUGS #29): when text has more than
+ * `win` tokens, calls fn(window_text) for every window of `win` tokens at step `stride`,
+ * the last one aligned to the end. window_text is the lower-cased tokens joined by one
+ * space (same features as the original span). Returns the number of windows, or -1 if
+ * fn returned non-zero. Same rule as lexicalWindows() in web/src/mocks/embed.ts. */
+#define AF_LEXICAL_WINDOW 16
+#define AF_LEXICAL_STRIDE 8
+typedef int (*af_window_fn)(void *user, const char *window_text);
+int    af_lexical_windows(const char *text, int win, int stride, af_window_fn fn, void *user);
 double af_cosine(const float a[AF_EMBED_DIM], const float b[AF_EMBED_DIM]);
 
 /* ---------------------------------------------------------------- policy */
@@ -80,6 +89,9 @@ typedef struct {
     double   tokens;
     uint64_t last_refill_ns;
     int      bucket_primed;
+    /* slot management (BUGS #32) */
+    uint64_t last_seen_ns;     /* for reusing the least recently seen slot */
+    int32_t  taint_from_pid;   /* taint inherited from this pid of the same uid, 0 = own */
 } af_client_t;
 
 typedef struct {

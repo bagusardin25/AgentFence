@@ -5,6 +5,7 @@ import { API_MODE } from "../lib/api";
 import { useSourceMode } from "../lib/useSourceMode";
 import type { Route } from "../lib/useHashRoute";
 import { BackToTop } from "./BackToTop";
+import { GridBackdrop, Logo, SPRING_SNAPPY } from "./motion";
 import { ThemeToggle } from "./ThemeToggle";
 import { cx } from "./ui";
 
@@ -64,27 +65,14 @@ function ModeBadge() {
 export function Shell({ route, children }: { route: Route; children: ReactNode }) {
   return (
     <div className="relative flex min-h-dvh flex-col bg-canvas text-ink">
-      {/* Restrained studio atmospheric spotlight */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 z-0 h-[440px] opacity-90"
-        style={{
-          background:
-            "radial-gradient(65% 55% at 50% -10%, var(--af-glow) 0%, color-mix(in oklab, var(--af-tint) 16%, transparent) 45%, transparent 100%)",
-        }}
-      />
+      {/* Same grid + light-beam substrate as the landing hero */}
+      <GridBackdrop className="fixed z-0 opacity-80" />
 
       <header className="sticky top-0 z-30 border-b border-line bg-canvas/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-2.5 md:px-6">
           {/* Brand mark */}
           <a href="#/" className="group flex items-center gap-2.5" aria-label="AgentFence home">
-            <div className="relative grid size-8 place-items-center rounded-lg border border-tint/[0.12] bg-[#0E1118] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors group-hover:border-tint/25">
-              <svg viewBox="0 0 32 32" className="size-6" aria-hidden="true">
-                <path d="M5 9.5h11M5 16h7M5 22.5h11" stroke="#F4F5F7" strokeWidth="2.2" strokeLinecap="round" />
-                <path d="M19.5 6v20" stroke="var(--color-accent)" strokeWidth="2" strokeLinecap="round" strokeDasharray="2.5 3" />
-                <circle cx="25.5" cy="16" r="2.75" fill="var(--color-ink-soft)" />
-              </svg>
-            </div>
+            <Logo />
             <div className="leading-none">
               <div className="flex items-center gap-2">
                 <span className="font-display text-[15px] font-semibold tracking-[-0.025em] text-ink">
@@ -122,8 +110,8 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
                       {active ? (
                         <motion.span
                           layoutId="shell-nav-pill"
-                          transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                          className="absolute inset-0 rounded-full border border-tint/[0.14] bg-tint/[0.085] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
+                          transition={SPRING_SNAPPY}
+                          className="absolute inset-0 rounded-full border border-tint/[0.1] bg-tint/[0.07]"
                         />
                       ) : null}
                       <span className="relative z-10 inline-flex items-center gap-1.5">

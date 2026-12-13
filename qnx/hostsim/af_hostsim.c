@@ -28,7 +28,8 @@
 typedef struct {
     af_fence_t     fence;
     af_vault_ref_t vault;
-    const char    *seed_path;
+    const char    *seed_paths[4];
+    int            nseeds;
     af_identity_t  agent;
     af_identity_t  op;
     double         torque, velocity, psi;
@@ -74,9 +75,16 @@ static af_identity_t make_id(int32_t pid, uint32_t uid, const char *type, af_sch
 static int load_vault(sim_t *s)
 {
     af_vault_ref_init(&s->vault);
-    const int n = af_seed_load(s->seed_path, af_vault_ref_seed_cb, &s->vault);
-    if (n < 0) fprintf(stderr, "af_hostsim: cannot load seed %s (%d)\n", s->seed_path, n);
-    return n;
+    int total = 0;
+    for (int i = 0; i < s->nseeds; i++) {
+        const int n = af_seed_load(s->seed_paths[i], af_vault_ref_seed_cb, &s->vault);
+        if (n < 0) {
+            fprintf(stderr, "af_hostsim: cannot load seed %s (%d)\n", s->seed_paths[i], n);
+            return n;
+        }
+        total += n;
+    }
+    return total;
 }
 
 static void apply(sim_t *s, const af_tool_req_t *r)
@@ -190,11 +198,16 @@ static int b_policy(void *u, af_policy_t *out) { *out = ((sim_t *)u)->fence.poli
 int main(int argc, char **argv)
 {
     sim_t *s = &g_sim;
-    s->seed_path = "qnx/data/vault_seed.tsv";
+    s->seed_paths[0] = "qnx/data/vault_seed.tsv";
+    s->nseeds = 1;
+    int given = 0;
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--seed") == 0 && i + 1 < argc) s->seed_path = argv[++i];
+        if (strcmp(argv[i], "--seed") == 0 && i + 1 < argc && given < 4) {
+            s->seed_paths[given++] = argv[++i];
+            s->nseeds = given;
+        }
         else if (strcmp(argv[i], "--stdio") == 0) { /* default */ }
-        else { fprintf(stderr, "usage: af_hostsim [--seed vault_seed.tsv] [--stdio]\n"); return 2; }
+        else { fprintf(stderr, "usage: af_hostsim [--seed vault_seed.tsv]... [--stdio]\n"); return 2; }
     }
     if (load_vault(s) < 0) return 1;
     af_fence_init(&s->fence, NULL, af_vault_ref_match, &s->vault);

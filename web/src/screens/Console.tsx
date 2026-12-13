@@ -7,6 +7,7 @@ import { LoopChart } from "../components/LoopChart";
 import { MessageRail } from "../components/MessageRail";
 import { ScenarioBar } from "../components/ScenarioBar";
 import { TaintPanel } from "../components/TaintPanel";
+import { PageHeader, Reveal } from "../components/motion";
 import { Skeleton } from "../components/ui";
 import { SCENARIOS } from "../lib/scenarios";
 import { useStudio } from "../state/studio";
@@ -99,26 +100,19 @@ export function Console() {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Compact Editorial Studio Header */}
-      <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
-        <div className="min-w-0">
-          <div className="mb-1.5 flex items-center gap-2">
-            <span className="eyebrow text-accent">Live attack demo</span>
-            <span className="h-px w-6 bg-tint/15" aria-hidden="true" />
-            <span className="font-mono text-[10.5px] text-muted">4 attacks · runs offline · QNX 8.0</span>
-          </div>
-          <h1 className="font-display text-[24px] leading-[1.12] font-semibold tracking-[-0.03em] text-ink md:text-[30px]">
-            Four attacks. See where QNX stops each one.
-          </h1>
-          <p className="mt-1.5 max-w-[72ch] text-[13px] leading-5 text-ink-soft">
+      <PageHeader
+        eyebrow="Live attack demo"
+        meta="4 attacks · runs offline · QNX 8.0"
+        title="Four attacks. See where QNX stops each one."
+        lead={
+          <>
             An untrusted AI agent tries to control a motor. Press <strong className="font-medium text-ink">Play all attacks</strong>, then click any step to see why it was allowed or blocked. When the QNX kernel itself refuses a command, you will see{" "}
             <span className="rounded border border-deny-line bg-deny-bg px-1 font-mono text-[11px] text-deny">BLOCKED BY QNX</span>.
-          </p>
-        </div>
-
-        {/* Live Plant Telemetry Pill */}
-        {telemetry ? (
-          <div className="flex flex-wrap items-center gap-2 self-start md:self-end">
+          </>
+        }
+        aside={
+          telemetry ? (
+            <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center gap-2 rounded-full border border-tint/[0.09] bg-tint/[0.03] px-3 py-1.5 font-mono text-[11px]">
               <Gauge size={13} className="text-ink" aria-hidden="true" />
               <span className="text-muted">motor</span>
@@ -135,8 +129,9 @@ export function Console() {
               <span className="text-ink-soft">{telemetry.embedder}</span>
             </div>
           </div>
-        ) : null}
-      </div>
+          ) : null
+        }
+      />
 
       {error ? (
         <div
@@ -155,9 +150,11 @@ export function Console() {
         </div>
       ) : null}
 
-      <ScenarioBar />
+      <Reveal delay={0.08} y={16}>
+        <ScenarioBar />
+      </Reveal>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_376px]">
+      <Reveal delay={0.14} y={18} className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_376px]">
         <div ref={railRef} className="min-w-0 scroll-mt-20">
           {loading || !trace ? (
             <Skeleton className="h-[340px]" />
@@ -177,11 +174,13 @@ export function Console() {
           fromHistory={Boolean(inspectedEventId)}
           onClearHistory={() => inspectEvent(null)}
         />
-      </div>
+      </Reveal>
 
-      <KpiStrip t={telemetry} suite={suite} />
+      <Reveal y={16}>
+        <KpiStrip t={telemetry} suite={suite} />
+      </Reveal>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_376px]">
+      <Reveal y={18} className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_376px]">
         <div className="flex min-w-0 flex-col gap-4">
           <LoopChart t={telemetry} />
           <AuditStream
@@ -193,7 +192,7 @@ export function Console() {
         <div className="order-first xl:order-none">
           <TaintPanel taint={taint} />
         </div>
-      </div>
+      </Reveal>
     </div>
   );
 }

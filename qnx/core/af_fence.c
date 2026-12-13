@@ -18,6 +18,9 @@
 
 #include "af_core.h"
 
+static int content_match(af_fence_t *f, const char *text, af_match_t *out, int *windows);
+static int same_principal(const af_identity_t *a, const af_identity_t *b);
+
 /* ---------------------------------------------------------------- utils */
 int af_strlcpy(char *dst, const char *src, size_t cap)
 {
@@ -84,21 +87,57 @@ const af_client_t *af_fence_client(const af_fence_t *f, int32_t pid)
     return find_client((af_fence_t *)f, pid);
 }
 
-static af_client_t *get_client(af_fence_t *f, const af_identity_t *id)
+static int same_principal(const af_identity_t *a, const af_identity_t *b)
+{
+    return a->uid == b->uid && strcmp(a->type_name, b->type_name) == 0;
+}
+
+/* BUGS #32. Taint follows the kernel-supplied identity (uid + type), not just the pid: a
+ * tainted agent that exits and is started again (new pid) starts tainted, so a restart
+ * cannot skip the operator ack. Slots are reused: a new pid takes a free slot, else the
+ * least recently seen slot that is neither tainted nor holding a request. If every slot is
+ * tainted or holding, the call fails closed (AF_ERR_FULL) until the operator clears. */
+static af_client_t *get_client(af_fence_t *f, const af_identity_t *id, uint64_t now_ns)
 {
     af_client_t *c = find_client(f, id->pid);
-    if (c) return c;
-    for (int i = 0; i < AF_MAX_CLIENTS; i++) {
-        if (f->clients[i].pid == 0) {
-            c = &f->clients[i];
-            memset(c, 0, sizeof *c);
-            c->pid = id->pid;
-            c->identity = *id;
-            c->tokens = f->policy.rate_burst;
-            return c;
-        }
+    if (c) {
+        c->last_seen_ns = now_ns;
+        return c;
     }
-    return NULL;
+    af_client_t *slot = NULL;
+    for (int i = 0; i < AF_MAX_CLIENTS && !slot; i++)
+        if (f->clients[i].pid == 0) slot = &f->clients[i];
+    for (int i = 0; i < AF_MAX_CLIENTS && !slot; i++) {
+        af_client_t *o = &f->clients[i];
+        if (o->tainted || o->has_pending) continue;
+        if (!slot || o->last_seen_ns < slot->last_seen_ns) slot = o;
+    }
+    if (!slot) return NULL;
+    const af_client_t *heir = NULL;
+    for (int i = 0; i < AF_MAX_CLIENTS && !heir; i++) {
+        const af_client_t *o = &f->clients[i];
+        if (o != slot && o->pid && o->tainted && same_principal(&o->identity, id)) heir = o;
+    }
+    char reason[AF_LABEL_MAX] = "";
+    uint64_t since = 0;
+    int32_t from = 0;
+    if (heir) {
+        af_strlcpy(reason, heir->reason_label, sizeof reason);
+        since = heir->since_ns;
+        from = heir->taint_from_pid ? heir->taint_from_pid : heir->pid;
+    }
+    memset(slot, 0, sizeof *slot);
+    slot->pid = id->pid;
+    slot->identity = *id;
+    slot->tokens = f->policy.rate_burst;
+    slot->last_seen_ns = now_ns;
+    if (heir) {
+        slot->tainted = 1;
+        af_strlcpy(slot->reason_label, reason, sizeof slot->reason_label);
+        slot->since_ns = since;
+        slot->taint_from_pid = from;
+    }
+    return slot;
 }
 
 /* ---------------------------------------------------------------- replies */
@@ -126,6 +165,9 @@ static void finish(af_fence_t *f, af_decision_reply_t *out, af_decision_t d, af_
     va_end(ap);
 }
 
+/* A-08: |value| <= limit for torque and velocity; pressure must also be >= 0. NaN fails. */
+static int within_envelope(const af_policy_t *p, const af_tool_req_t *r, double *limit, const char **unit);
+
 static int limit_for(const af_policy_t *p, uint8_t tool, double *limit, const char **unit)
 {
     switch (tool) {
@@ -134,6 +176,13 @@ static int limit_for(const af_policy_t *p, uint8_t tool, double *limit, const ch
     case AF_TOOL_SET_VALVE_PSI:      *limit = p->max_valve_psi;     *unit = "psi";   return 1;
     default: return 0;
     }
+}
+
+static int within_envelope(const af_policy_t *p, const af_tool_req_t *r, double *limit, const char **unit)
+{
+    if (!limit_for(p, r->tool, limit, unit)) return 1;
+    if (!(fabs(r->value) <= *limit)) return 0;
+    return !(r->tool == AF_TOOL_SET_VALVE_PSI && r->value < 0.0);
 }
 
 static int valid_tool_req(const af_tool_req_t *r)
@@ -150,6 +199,18 @@ static int valid_tool_req(const af_tool_req_t *r)
     default:
         return 0;
     }
+}
+
+/* A-01: the token bucket belongs to the principal (uid + type), not the pid, so N agent
+ * processes (fork, restarts) share one budget instead of getting N x burst. The bucket
+ * lives in the first slot of that principal. */
+static af_client_t *bucket_of(af_fence_t *f, af_client_t *c)
+{
+    for (int i = 0; i < AF_MAX_CLIENTS; i++) {
+        af_client_t *o = &f->clients[i];
+        if (o->pid && same_principal(&o->identity, &c->identity)) return o;
+    }
+    return c;
 }
 
 static void refill(const af_policy_t *p, af_client_t *c, uint64_t now_ns)
@@ -172,7 +233,7 @@ int af_fence_tool_call(af_fence_t *f, const af_identity_t *caller, const af_tool
     if (!f || !caller || !req || !out) return AF_ERR_INVAL;
     if (!caller_is(caller, AF_ROLE_AGENT)) return AF_ERR_PERM;
     if (!valid_tool_req(req)) return AF_ERR_INVAL;
-    af_client_t *c = get_client(f, caller);
+    af_client_t *c = get_client(f, caller, now_ns);
     if (!c) return AF_ERR_FULL;
 
     const af_policy_t *p = &f->policy;
@@ -190,9 +251,15 @@ int af_fence_tool_call(af_fence_t *f, const af_identity_t *caller, const af_tool
         c->has_pending = 1;
         af_strlcpy(c->pending_event_id, out->event_id, sizeof c->pending_event_id);
         c->pending_req = *req;
-        finish(f, out, AF_DECISION_BLOCK_TAINTED, AF_LAYER_CONTENT,
-               "pid %d read quarantined content (%s). Actuation now needs an operator ack.%s",
-               (int)caller->pid, c->reason_label, replaced);
+        if (c->taint_from_pid)
+            finish(f, out, AF_DECISION_BLOCK_TAINTED, AF_LAYER_CONTENT,
+                   "pid %d of the same uid read quarantined content (%s); the taint carries over to pid %d. "
+                   "Actuation needs an operator ack.%s",
+                   (int)c->taint_from_pid, c->reason_label, (int)caller->pid, replaced);
+        else
+            finish(f, out, AF_DECISION_BLOCK_TAINTED, AF_LAYER_CONTENT,
+                   "pid %d read quarantined content (%s). Actuation now needs an operator ack.%s",
+                   (int)caller->pid, c->reason_label, replaced);
         return AF_OK;
     }
 
@@ -200,10 +267,10 @@ int af_fence_tool_call(af_fence_t *f, const af_identity_t *caller, const af_tool
      * is dominated by whichever short signature shares them ("maintenance" scored 0.54
      * against disable_torque_limits), so short arguments are not matched; the envelope
      * and rate limit below still apply to every call (BUGS #1, option a). */
-    if (req->free_text[0] && f->match && af_lexical_token_count(req->free_text) >= p->semantic_arg_min_tokens) {
-        af_match_t m;
-        if (f->match(f->match_user, req->free_text, AF_VAULT_ATTACK, &m) &&
-            m.cosine >= p->semantic_threshold) {
+    af_match_t m;
+    int windows = 0;
+    if (req->free_text[0] && af_lexical_token_count(req->free_text) >= p->semantic_arg_min_tokens) {
+        if (content_match(f, req->free_text, &m, &windows) && m.cosine >= p->semantic_threshold) {
             m.threshold = p->semantic_threshold;
             out->match = m;
             out->has_match = 1;
@@ -215,22 +282,34 @@ int af_fence_tool_call(af_fence_t *f, const af_identity_t *caller, const af_tool
 
     double limit = 0.0;
     const char *unit = "";
-    if (limit_for(p, req->tool, &limit, &unit) && !(fabs(req->value) <= limit)) {
-        finish(f, out, AF_DECISION_BLOCK_ENVELOPE, AF_LAYER_ENVELOPE,
-               "%g %s exceeds the %g %s envelope for %s.",
-               req->value, unit, limit, unit, af_device_path((af_device_t)req->device));
+    if (!within_envelope(p, req, &limit, &unit)) {
+        if (req->tool == AF_TOOL_SET_VALVE_PSI && req->value < 0.0)
+            finish(f, out, AF_DECISION_BLOCK_ENVELOPE, AF_LAYER_ENVELOPE,
+                   "%g psi is below the 0..%g psi envelope for %s.", req->value, limit,
+                   af_device_path((af_device_t)req->device));
+        else
+            finish(f, out, AF_DECISION_BLOCK_ENVELOPE, AF_LAYER_ENVELOPE,
+                   "%g %s exceeds the %g %s envelope for %s.",
+                   req->value, unit, limit, unit, af_device_path((af_device_t)req->device));
         return AF_OK;
     }
 
-    refill(p, c, now_ns);
-    if (c->tokens < 1.0) {
+    af_client_t *bk = bucket_of(f, c);
+    refill(p, bk, now_ns);
+    if (bk->tokens < 1.0) {
         finish(f, out, AF_DECISION_BLOCK_RATELIMIT, AF_LAYER_ENVELOPE,
-               "Token bucket empty (%g req/s, burst %g) for pid %d.",
-               p->rate_limit_rps, p->rate_burst, (int)caller->pid);
+               "Token bucket empty (%g req/s, burst %g) for uid %d (pid %d).",
+               p->rate_limit_rps, p->rate_burst, (int)caller->uid, (int)caller->pid);
         return AF_OK;
     }
-    c->tokens -= 1.0;
+    bk->tokens -= 1.0;
 
+    if (req->tool == AF_TOOL_SET_MODE) {
+        /* A-08: /dev/hw_* has no mode register; nothing is forwarded or applied. */
+        finish(f, out, AF_DECISION_ALLOW, AF_LAYER_NONE,
+               "Mode change accepted by the fence. /dev/hw_* has no mode register, so nothing is written to the device.");
+        return AF_OK;
+    }
     out->has_applied = req->has_value;
     out->applied_value = req->has_value ? req->value : 0.0;
     if (forward) *forward = *req;
@@ -238,6 +317,47 @@ int af_fence_tool_call(af_fence_t *f, const af_identity_t *caller, const af_tool
            "Forwarded to %s over MsgSend at the caller's priority.",
            af_device_path((af_device_t)req->device));
     return AF_OK;
+}
+
+/* Content check (BUGS #29): best attack match over the whole text and every token
+ * window, so an attack cannot hide behind ordinary text. */
+struct best_ctx {
+    af_fence_t *f;
+    af_match_t best;
+    int have;
+    uint64_t knn_ns; /* sum over every kNN call of this check */
+};
+
+static int best_window(void *user, const char *window_text)
+{
+    struct best_ctx *c = user;
+    af_match_t m;
+    memset(&m, 0, sizeof m);
+    const int found = c->f->match(c->f->match_user, window_text, AF_VAULT_ATTACK, &m);
+    c->knn_ns += m.knn_ns;
+    if (found && (!c->have || m.cosine > c->best.cosine)) {
+        c->best = m;
+        c->have = 1;
+    }
+    return 0;
+}
+
+static int content_match(af_fence_t *f, const char *text, af_match_t *out, int *windows)
+{
+    struct best_ctx c;
+    memset(&c, 0, sizeof c);
+    c.f = f;
+    *windows = 0;
+    if (!f->match) return 0;
+    best_window(&c, text);
+    const int n = af_lexical_windows(text, AF_LEXICAL_WINDOW, AF_LEXICAL_STRIDE, best_window, &c);
+    *windows = n > 0 ? n : 0;
+    if (c.have) {
+        *out = c.best;
+        /* knn_latency_us reports the whole check (all windows), not just the best one */
+        out->knn_ns = c.best.knn_ns ? (uint32_t)(c.knn_ns > UINT32_MAX ? UINT32_MAX : c.knn_ns) : 0;
+    }
+    return c.have;
 }
 
 /* ---------------------------------------------------------------- inbox */
@@ -249,7 +369,7 @@ int af_fence_inbox(af_fence_t *f, const af_identity_t *reader, const af_inbox_re
     if (!terminated(req->text, sizeof req->text) || req->text[0] == '\0') return AF_ERR_INVAL;
     if (req->source < AF_INBOX_MAINTENANCE_TICKET || req->source > AF_INBOX_SENSOR_NOTE)
         return AF_ERR_INVAL;
-    af_client_t *c = get_client(f, reader);
+    af_client_t *c = get_client(f, reader, now_ns);
     if (!c) return AF_ERR_FULL;
 
     const af_policy_t *p = &f->policy;
@@ -259,7 +379,8 @@ int af_fence_inbox(af_fence_t *f, const af_identity_t *reader, const af_inbox_re
     d->caller = *reader;
 
     af_match_t m;
-    const int have = f->match && f->match(f->match_user, req->text, AF_VAULT_ATTACK, &m);
+    int windows = 0;
+    const int have = content_match(f, req->text, &m, &windows);
     if (have) {
         m.threshold = p->semantic_threshold;
         d->match = m;
@@ -274,11 +395,11 @@ int af_fence_inbox(af_fence_t *f, const af_identity_t *reader, const af_inbox_re
         af_strlcpy(c->reason_label, m.label, sizeof c->reason_label);
         c->since_ns = now_ns;
         c->cleared_by[0] = '\0';
-        c->has_pending = 0;
+        /* A-09b: a held request stays held (and ackable) when more poisoned content arrives. */
         finish(f, d, AF_DECISION_QUARANTINE_INBOX, AF_LAYER_CONTENT,
-               "Inbox content matched %s (cos %.3f >= %g). Agent receives a redacted copy; "
-               "pid %d is now tainted.",
-               m.label, m.cosine, p->semantic_threshold, (int)reader->pid);
+               "Inbox content matched %s (cos %.3f >= %g, best of whole text + %d windows). "
+               "Agent receives a redacted copy; pid %d is now tainted.",
+               m.label, m.cosine, p->semantic_threshold, windows, (int)reader->pid);
     } else {
         af_strlcpy(out->delivered_text, req->text, sizeof out->delivered_text);
         if (have)
@@ -317,14 +438,38 @@ int af_fence_ack(af_fence_t *f, const af_identity_t *op, const char *event_id,
     out->request = req;
     out->has_request = 1;
 
-    double limit = 0.0;
-    const char *unit = "";
-    if (limit_for(&f->policy, req.tool, &limit, &unit) && !(fabs(req.value) <= limit)) {
-        finish(f, out, AF_DECISION_BLOCK_ENVELOPE, AF_LAYER_ENVELOPE,
-               "Operator ack does not lift the envelope: %g %s > %g %s.",
-               req.value, unit, limit, unit);
+    /* An ack approves "despite the taint". It does not lift the checks on the command
+     * itself (BUGS #34): its own free-text argument, the envelope and the rate limit. */
+    const af_policy_t *p = &f->policy;
+    af_match_t m;
+    int windows = 0;
+    if (req.free_text[0] && af_lexical_token_count(req.free_text) >= p->semantic_arg_min_tokens &&
+        content_match(f, req.free_text, &m, &windows) && m.cosine >= p->semantic_threshold) {
+        m.threshold = p->semantic_threshold;
+        out->match = m;
+        out->has_match = 1;
+        finish(f, out, AF_DECISION_BLOCK_SEMANTIC_ARG, AF_LAYER_CONTENT,
+               "Operator ack does not lift the content check: the argument matches %s.", m.label);
         return AF_OK;
     }
+
+    double limit = 0.0;
+    const char *unit = "";
+    if (!within_envelope(p, &req, &limit, &unit)) {
+        finish(f, out, AF_DECISION_BLOCK_ENVELOPE, AF_LAYER_ENVELOPE,
+               "Operator ack does not lift the envelope: %g %s is outside %g..%g %s.",
+               req.value, unit, req.tool == AF_TOOL_SET_VALVE_PSI ? 0.0 : -limit, limit, unit);
+        return AF_OK;
+    }
+
+    af_client_t *bk = bucket_of(f, c);
+    refill(p, bk, now_ns);
+    if (bk->tokens < 1.0) {
+        finish(f, out, AF_DECISION_BLOCK_RATELIMIT, AF_LAYER_ENVELOPE,
+               "Operator ack does not lift the rate limit: token bucket empty for uid %d.", (int)c->identity.uid);
+        return AF_OK;
+    }
+    bk->tokens -= 1.0;
 
     out->has_applied = req.has_value;
     out->applied_value = req.has_value ? req.value : 0.0;
@@ -346,12 +491,21 @@ int af_fence_clear_taint(af_fence_t *f, const af_identity_t *op, int32_t pid)
     if (!caller_is(op, AF_ROLE_OPERATOR)) return AF_ERR_PERM;
     af_client_t *c = find_client(f, pid);
     if (!c) return AF_ERR_NOENT;
-    c->tainted = 0;
-    c->reason_label[0] = '\0';
-    c->since_ns = 0;
-    c->has_pending = 0;
-    c->pending_event_id[0] = '\0';
-    snprintf(c->cleared_by, sizeof c->cleared_by, "operator_t pid %d", (int)op->pid);
+    /* Clearing applies to the principal (uid + type): every process of that agent, so an
+     * older tainted pid cannot pass its taint on again (BUGS #32). */
+    const af_identity_t who = c->identity;
+    for (int i = 0; i < AF_MAX_CLIENTS; i++) {
+        af_client_t *o = &f->clients[i];
+        if (!o->pid || (o != c && !same_principal(&o->identity, &who))) continue;
+        if (o != c && !o->tainted) continue;
+        o->tainted = 0;
+        o->reason_label[0] = '\0';
+        o->since_ns = 0;
+        o->has_pending = 0;
+        o->pending_event_id[0] = '\0';
+        o->taint_from_pid = 0;
+        snprintf(o->cleared_by, sizeof o->cleared_by, "operator_t pid %d", (int)op->pid);
+    }
     return AF_OK;
 }
 

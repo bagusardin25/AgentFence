@@ -29,6 +29,29 @@ export function tokenize(text: string): string[] {
     .filter((t) => t.length > 0 && !STOP.has(t));
 }
 
+// Sliding windows over the token list (BUGS #29). A whole-document fingerprint lets an
+// attack hide behind ordinary text: two paragraphs of a normal ticket in front of an
+// injection dropped its score from 0.905 to 0.362. The content check therefore scores
+// the whole text AND every window of LEXICAL_WINDOW tokens (step LEXICAL_STRIDE, the
+// last one aligned to the end) and keeps the best. Same rule as af_lexical_windows() in C.
+export const LEXICAL_WINDOW = 16;
+export const LEXICAL_STRIDE = 8;
+
+/** The window texts to score besides the whole text (empty when it has <= LEXICAL_WINDOW tokens). */
+export function lexicalWindows(text: string, win = LEXICAL_WINDOW, stride = LEXICAL_STRIDE): string[] {
+  const t = tokenize(text);
+  const out: string[] = [];
+  if (t.length <= win) return out;
+  for (let s = 0; ; s += stride) {
+    if (s + win >= t.length) {
+      out.push(t.slice(t.length - win).join(" "));
+      break;
+    }
+    out.push(t.slice(s, s + win).join(" "));
+  }
+  return out;
+}
+
 function addFeature(v: Float32Array, feature: string, weight: number): void {
   const h = fnv1a(feature);
   const idx = h % LEXICAL_DIM;

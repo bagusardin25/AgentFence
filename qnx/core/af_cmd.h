@@ -44,4 +44,7 @@ int af_cmd_handle(const af_backend_t *b, int roles, char *line, char *out, size_
 /* Read lines from in until EOF or "quit"; write one JSON line per request. */
 int af_cmd_serve(const af_backend_t *b, int roles, FILE *in, FILE *out);
 
+/* Decimal string -> double, correctly rounded for plain decimals (BUGS #31). 1 if valid. */
+int af_parse_decimal(const char *s, double *v);
+
 #endif /* AF_CMD_H */

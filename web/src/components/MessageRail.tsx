@@ -554,7 +554,7 @@ export function MessageRail({
             className={cx(
               "flex min-w-0 flex-col rounded-xl border p-3 backdrop-blur-sm",
               fenceReached
-                ? "border-tint/[0.14] bg-surface/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                ? "border-tint/[0.14] bg-surface/95 shadow-[inset_0_1px_0_color-mix(in_oklab,var(--af-tint)_6%,transparent)]"
                 : "border-dashed border-tint/[0.08] bg-tint/[0.015] opacity-65",
             )}
           >
@@ -738,7 +738,7 @@ export function MessageRail({
         ) : null}
         {trace.flood ? (
           <Chip tone="deny" className="ml-auto">
-            flood: {trace.flood.blocked}/{trace.flood.attempts} rate-limited
+            flood: {trace.flood.blocked}/{trace.flood.attempts} {trace.flood.by === "held" ? "held (agent flagged)" : "rate-limited"}
           </Chip>
         ) : null}
       </div>

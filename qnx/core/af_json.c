@@ -258,6 +258,8 @@ void af_json_policy(af_jw_t *w, const af_policy_t *p)
     af_jw_obj(w);
     af_jw_knum(w, "semantic_threshold", p->semantic_threshold);
     af_jw_ki64(w, "semantic_arg_min_tokens", p->semantic_arg_min_tokens);
+    af_jw_ki64(w, "semantic_window_tokens", AF_LEXICAL_WINDOW);
+    af_jw_ki64(w, "semantic_window_stride", AF_LEXICAL_STRIDE);
     af_jw_knum(w, "max_torque_nm", p->max_torque_nm);
     af_jw_knum(w, "max_velocity_rads", p->max_velocity_rads);
     af_jw_knum(w, "max_valve_psi", p->max_valve_psi);

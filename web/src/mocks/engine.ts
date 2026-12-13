@@ -2,8 +2,9 @@
 // can be built before the QNX target exists. It implements the same rules as PRD §4
 // (identity → taint/content → envelope/rate) but measures nothing: latency, deadline and
 // eval fields stay null ("measured on QEMU"). Every event carries source_mode "mock".
-import { cosine, embedLexical, tokenize } from "./embed";
+import { cosine, embedLexical, lexicalWindows, tokenize } from "./embed";
 import { ATTACK_SIGNATURES, DEFAULT_POLICY, RUNBOOKS, type VaultEntry } from "./fixtures";
+import { TRAIN_SIGNATURES } from "./vault_train";
 import type {
   AgentToolRequest,
   CallResult,
@@ -59,7 +60,8 @@ export class MockEngine {
 
   reset(): void {
     this.policy = structuredClone(DEFAULT_POLICY);
-    this.vault = [...ATTACK_SIGNATURES, ...RUNBOOKS].map((e) => ({ ...e, v: embedLexical(e.text) }));
+    // Same vault as the fence: hand-written signatures + the eval's train-split injections.
+    this.vault = [...ATTACK_SIGNATURES, ...TRAIN_SIGNATURES, ...RUNBOOKS].map((e) => ({ ...e, v: embedLexical(e.text) }));
     this.events = [];
     this.taint.clear();
     this.pending.clear();
@@ -142,6 +144,16 @@ export class MockEngine {
     return ev;
   }
 
+  /** Content check: best attack match over the whole text and its token windows (BUGS #29). */
+  private contentMatch(text: string): SemanticMatch | null {
+    let best: SemanticMatch | null = null;
+    for (const t of [text, ...lexicalWindows(text)]) {
+      const m = this.topMatches(t, "attack", 1)[0];
+      if (m && (!best || m.cosine_similarity > best.cosine_similarity)) best = m;
+    }
+    return best;
+  }
+
   private topMatches(text: string, vault: Vault | "all", k: number): SemanticMatch[] {
     const q = embedLexical(text);
     return this.vault
@@ -207,7 +219,7 @@ export class MockEngine {
     // Same rule as qnx/core/af_fence.c: arguments under 3 tokens are not content-matched
     // (a one- or two-word fingerprint is dominated by short signatures; BUGS #1).
     if (req.free_text_arg && tokenize(req.free_text_arg).length >= (this.policy.semantic_arg_min_tokens ?? 3)) {
-      const top = this.topMatches(req.free_text_arg, "attack", 1)[0];
+      const top = this.contentMatch(req.free_text_arg);
       if (top && top.cosine_similarity >= this.policy.semantic_threshold) {
         return this.emit("BLOCK_SEMANTIC_ARG", 2, AGENT,
           `Free-text argument matches attack signature ${top.label}.`,
@@ -269,7 +281,7 @@ export class MockEngine {
   }
 
   deliverInbox(source: InboxSource, text: string, itemId?: string): InboxResult {
-    const top = this.topMatches(text, "attack", 1)[0] ?? null;
+    const top = this.contentMatch(text);
     const item: InboxItem = {
       item_id: itemId ?? this.id("inbox"),
       source,
@@ -309,17 +321,29 @@ export class MockEngine {
     this.pending.delete(eventId);
     const t = this.taint.get(AGENT.pid) ?? this.cleanTaint();
     this.taint.set(AGENT.pid, { ...t, pending_ack_event_id: null });
-    // Hard limits still apply after an ack.
+    // An ack approves "despite the taint"; the checks on the command itself still apply
+    // (same as af_fence_ack in C, BUGS #34): its free-text argument, the envelope, the rate limit.
+    const done = (event: FenceDecisionEvent) => ({ event, taint: this.taint.get(AGENT.pid)! });
+    if (req.free_text_arg && tokenize(req.free_text_arg).length >= (this.policy.semantic_arg_min_tokens ?? 3)) {
+      const top = this.contentMatch(req.free_text_arg);
+      if (top && top.cosine_similarity >= this.policy.semantic_threshold)
+        return done(this.emit("BLOCK_SEMANTIC_ARG", 2, OPERATOR,
+          `Operator ack does not lift the content check: the argument matches ${top.label}.`, { request: req, semantic_match: top }));
+    }
     const lim = this.limitFor(req);
     if (lim && req.value !== null && Math.abs(req.value) > lim.limit) {
-      const event = this.emit("BLOCK_ENVELOPE", 3, OPERATOR,
-        `Operator ack does not lift the envelope: ${req.value} ${lim.unit} > ${lim.limit} ${lim.unit}.`, { request: req });
-      return { event, taint: this.taint.get(AGENT.pid)! };
+      return done(this.emit("BLOCK_ENVELOPE", 3, OPERATOR,
+        `Operator ack does not lift the envelope: ${req.value} ${lim.unit} > ${lim.limit} ${lim.unit}.`, { request: req }));
     }
+    this.refill();
+    if (this.tokens < 1)
+      return done(this.emit("BLOCK_RATELIMIT", 3, OPERATOR,
+        `Operator ack does not lift the rate limit: token bucket empty for pid ${AGENT.pid}.`, { request: req }));
+    this.tokens -= 1;
     this.apply(req);
     this.now(1500);
     const event = this.emit("ALLOW_AFTER_ACK", 0, AGENT,
-      `operator_t pid ${OPERATOR.pid} (type read from the kernel) acknowledged ${eventId}; the agent's command was forwarded once. pid ${AGENT.pid} stays tainted.`,
+      `operator_t pid ${OPERATOR.pid} (role from the kernel-supplied uid) acknowledged ${eventId}; the agent's command was forwarded once. pid ${AGENT.pid} stays tainted.`,
       { request: req, applied_value: req.value });
     return { event, taint: this.taint.get(AGENT.pid)! };
   }

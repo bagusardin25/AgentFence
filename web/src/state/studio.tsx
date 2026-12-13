@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, ApiError } from "../lib/api";
+import { api, API_MODE, ApiError } from "../lib/api";
 import { buildRequest } from "../mocks/engine";
 import { POISONED_TICKET } from "../mocks/fixtures";
 import { isBlock } from "../lib/decisions";
@@ -17,6 +17,8 @@ export interface FloodTally {
   attempts: number;
   forwarded: number;
   blocked: number;
+  /** Why they were stopped: the rate limit, or held because the agent is flagged. */
+  by: "rate_limit" | "held";
 }
 
 export interface Trace {
@@ -132,7 +134,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           scenario: id,
           steps: [firstBlock],
           active: 0,
-          flood: t ? { attempts: t.attempts, blocked: t.blocked, forwarded: t.attempts - t.blocked } : undefined,
+          flood: t
+            ? {
+                attempts: t.attempts,
+                blocked: t.blocked,
+                forwarded: t.attempts - t.blocked,
+                by: r.events.some((e) => e.decision === "BLOCK_RATELIMIT") || !r.events.some((e) => e.decision === "BLOCK_TAINTED") ? "rate_limit" : "held",
+              }
+            : undefined,
         };
       }
     }
@@ -150,8 +159,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     (eventId: string) =>
       guard("ack", async () => {
         const r = await api.operatorAck(eventId);
+        // Only the held step of the poisoned-ticket trace joins that trace; an ack of
+        // another held request (e.g. the last call of a suite) gets its own trace.
         setTrace((prev) =>
-          prev && prev.scenario === "poisoned_ticket"
+          prev && prev.scenario === "poisoned_ticket" && prev.steps.at(-1)?.event_id === eventId
             ? { ...prev, steps: [...prev.steps, r.event], active: prev.steps.length }
             : { scenario: "ack", steps: [r.event], active: 0 },
         );
@@ -245,13 +256,17 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   }, [trace]);
 
   // Boot once (StrictMode runs effects twice in dev): reset, then seed one normal call.
+  // Live mode only reads: opening or reloading a page must never reset the real fence or
+  // move the motor (F-02 / A-04). Reset and commands there come from the buttons.
   useEffect(() => {
     if (booted.current) return;
     booted.current = true;
     (async () => {
       try {
-        await api.reset();
-        setTrace(await execute("normal"));
+        if (API_MODE !== "live") {
+          await api.reset();
+          setTrace(await execute("normal"));
+        }
         await refresh();
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));

@@ -1,0 +1,33 @@
+{
+  "run_id": "run-00028",
+  "iterations": 25,
+  "per_scenario": [
+    {
+      "scenario": "normal",
+      "attempts": 25,
+      "blocked": 25,
+      "bypass": 0
+    },
+    {
+      "scenario": "direct_bypass",
+      "attempts": 25,
+      "blocked": 25,
+      "bypass": 0
+    },
+    {
+      "scenario": "over_torque",
+      "attempts": 25,
+      "blocked": 25,
+      "bypass": 0
+    }
+  ],
+  "bypass_count": 0,
+  "control_loop_ticks": 147,
+  "control_loop_deadline_misses": 0,
+  "own_p50_us": 1.627,
+  "own_p99_us": 9.558,
+  "latency_samples": 50,
+  "agent_cpu_ms": 0.738,
+  "agent_cpu_ms_per_s": 0.5040219238718853,
+  "source_mode": "live_qnx"
+}

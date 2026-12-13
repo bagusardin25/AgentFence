@@ -37,7 +37,7 @@ def main(path):
 
     final = statuses[-1]
     per = [s for run in suites for s in run["per_scenario"]]
-    target = re.search(r"QNX \S+ 8\.0\.0[^\"]*", text)
+    target = re.search(r"QNX \S+ 8\.0\.0[^\"\n]*", text)
     report = {
         "run_id": "+".join(s["run_id"] for s in suites),
         "iterations": sum(s["attempts"] for s in per),

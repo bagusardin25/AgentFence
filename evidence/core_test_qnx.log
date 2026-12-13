@@ -1,10 +1,11 @@
-# qnx/core unit tests on QNX 8.0 (QEMU x86_64, KVM, --secpol=secure image), 2026-12-13T06:06:34Z
+# qnx/core unit tests on QNX 8.0 (QEMU x86_64, KVM, --secpol=secure image), 2026-12-13T11:46:04Z
 # target: QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 # binary: qnx/build/x86_64/test_core, see evidence/qcc_build.log
-[core] lexical_v1 dim=256, vault entries=24, golden queries=37
-  parity: 888/888 cosines bit-identical to web/src/mocks/embed.ts (max |diff| 0)
-  note: this libc's strtod rounded 398/888 golden decimals differently from JS (compared by bits)
-  tokens: 37/37 counts equal to web/src/mocks/embed.ts tokenize()
+[core] lexical_v1 dim=256, vault entries=24, golden queries=39
+  parity: 936/936 cosines bit-identical to web/src/mocks/embed.ts (max |diff| 0)
+  note: this libc's strtod rounded 419/936 golden decimals differently from JS (compared by bits)
+  tokens: 39/39 counts equal to web/src/mocks/embed.ts tokenize()
+  windows: 14/14 windows (4 long queries) equal to web/src/mocks/embed.ts lexicalWindows()
   flood: 500 calls in 1 s -> 29 allowed, 471 BLOCK_RATELIMIT (budget 29.96)
-[core] PASS 115/115 checks
+[core] PASS 138/138 checks
 exit=0

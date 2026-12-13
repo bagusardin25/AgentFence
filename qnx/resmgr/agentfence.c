@@ -59,7 +59,12 @@ static af_fence_t g_fence;
 static af_lat_t g_lat;
 static slog2_buffer_t g_log;
 static int g_motor_fd = -1, g_valve_fd = -1;
-static const char *g_seed = "/tmp/agentfence/vault_seed.tsv";
+/* Seed files, loaded in order: the hand-written signatures, then the held-out eval's
+ * train-split injections (qnx/data/vault_train.tsv). --seed may be given up to 4 times. */
+#define AF_SEEDS_MAX 4
+static const char *g_seeds[AF_SEEDS_MAX] = { "/tmp/agentfence/vault_seed.tsv" };
+static int g_nseeds = 1;
+static const char *g_seed = "/tmp/agentfence/vault_seed.tsv"; /* the first, for messages */
 static long g_agent_uid = -1, g_operator_uid = -1;
 static uint64_t g_cps;
 static int g_sig_seq;
@@ -108,15 +113,42 @@ static int vault_count(void)
 #endif
 }
 
+/* A-07: a reset must never leave the fence serving with an empty attack vault (fail-open).
+ * The seed is parsed once without touching the vault; only a seed that parses and has at
+ * least one attack signature replaces it. Otherwise the old vault stays and reset fails. */
+static int count_attack(void *user, const char *sig, af_vault_t vault, const char *label,
+                        const char *category, const char *text)
+{
+    (void)sig; (void)label; (void)category; (void)text;
+    if (vault == AF_VAULT_ATTACK) (*(int *)user)++;
+    return 0;
+}
+
 static int vault_load(void)
 {
+    int attacks = 0;
+    for (int i = 0; i < g_nseeds; i++) {
+        const int n = af_seed_load(g_seeds[i], count_attack, &attacks);
+        if (n < 0) return n;
+    }
+    if (attacks == 0) return AF_ERR_INVAL;
+    int total = 0;
 #ifdef USE_REF_VAULT
     af_vault_ref_init(&g_ref);
-    return af_seed_load(g_seed, af_vault_ref_seed_cb, &g_ref);
+    for (int i = 0; i < g_nseeds; i++) {
+        const int n = af_seed_load(g_seeds[i], af_vault_ref_seed_cb, &g_ref);
+        if (n < 0) return n;
+        total += n;
+    }
 #else
     af_vault_sql_clear(g_sql);
-    return af_seed_load(g_seed, af_vault_sql_seed_cb, g_sql);
+    for (int i = 0; i < g_nseeds; i++) {
+        const int n = af_seed_load(g_seeds[i], af_vault_sql_seed_cb, g_sql);
+        if (n < 0) return n;
+        total += n;
+    }
 #endif
+    return total;
 }
 
 /* ---------------------------------------------------------------- identity */
@@ -182,16 +214,42 @@ static void audit(const af_decision_reply_t *d, const char *inbox_item)
 }
 
 
+/* A-09c: the connection to /dev/hw_* is opened again when hw_devices was restarted
+ * (a stale connection fails with EBADF/ESRCH/ENOTCONN), instead of failing every forward
+ * until the fence itself is restarted. */
+static int hw_fd(int valve, int reopen)
+{
+    int *fd = valve ? &g_valve_fd : &g_motor_fd;
+    if (reopen && *fd >= 0) {
+        close(*fd);
+        *fd = -1;
+    }
+    if (*fd < 0) *fd = open(valve ? "/dev/hw_valve" : "/dev/hw_motor", O_RDWR);
+    return *fd;
+}
+
+static int stale(int rc)
+{
+    return rc == EBADF || rc == ESRCH || rc == ENOTCONN || rc == ENXIO;
+}
+
 static int forward(const af_tool_req_t *req)
 {
-    const int fd = req->device == AF_DEV_HW_VALVE ? g_valve_fd : g_motor_fd;
-    if (fd < 0) return ENODEV;
     if (req->tool == AF_TOOL_SET_MODE) return EOK; /* mode changes stay in the fence */
+    const int valve = req->device == AF_DEV_HW_VALVE;
     af_hw_set_t cmd;
     memset(&cmd, 0, sizeof cmd);
     cmd.tool = req->tool;
     cmd.value = req->value;
-    return devctl(fd, DCMD_HW_SET, &cmd, sizeof cmd, NULL);
+    int fd = hw_fd(valve, 0);
+    int rc = fd < 0 ? ENODEV : devctl(fd, DCMD_HW_SET, &cmd, sizeof cmd, NULL);
+    if (fd < 0 || stale(rc)) {
+        fd = hw_fd(valve, 1);
+        rc = fd < 0 ? ENODEV : devctl(fd, DCMD_HW_SET, &cmd, sizeof cmd, NULL);
+        slog2f(g_log, 0, SLOG2_WARNING, "agentfence  af_audit  HW_RECONNECT  %s rc=%d",
+               valve ? "/dev/hw_valve" : "/dev/hw_motor", rc);
+    }
+    return rc;
 }
 
 /* Forward an allowed command, then audit: the log must never say ALLOW for a command
@@ -325,7 +383,9 @@ static int fence_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o
         const uint64_t t1 = ClockCycles();
         if (rc != AF_OK) return af_errno(rc);
         inbox.reply.decision.handler_ns = cycles_to_ns(t1 - t0);
-        af_lat_add(&g_lat, inbox.reply.decision.handler_ns);
+        /* p50/p99 in status are command decisions (tool calls, acks). The inbox content
+         * check scores every token window with a kNN (about 1 ms on QEMU) and is reported
+         * per event instead (handler + knn_latency_us), BUGS #37. */
         audit(&inbox.reply.decision, "inbox");
         memcpy(data, &inbox.reply, sizeof inbox.reply);
         out_bytes = sizeof inbox.reply;
@@ -387,7 +447,8 @@ static int fence_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o
         af_lat_reset(&g_lat);
         g_sig_seq = 0;
         if (vault_load() < 0) return EIO;
-        if (g_motor_fd >= 0) (void)devctl(g_motor_fd, DCMD_HW_RESET, NULL, 0, NULL); /* plant + loop counters */
+        if (stale(devctl(hw_fd(0, 0), DCMD_HW_RESET, NULL, 0, NULL)))
+            (void)devctl(hw_fd(0, 1), DCMD_HW_RESET, NULL, 0, NULL); /* plant + loop counters */
         slog2f(g_log, 0, SLOG2_INFO, "agentfence  af_audit  RESET  by operator pid=%d", (int)me.pid);
         break;
 
@@ -482,13 +543,18 @@ static void lock_abilities(void)
 
 int main(int argc, char **argv)
 {
-    int lock = 0;
+    int lock = 0, seeds_given = 0;
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--seed") == 0 && i + 1 < argc) g_seed = argv[++i];
+        if (strcmp(argv[i], "--seed") == 0 && i + 1 < argc) {
+            if (seeds_given >= AF_SEEDS_MAX) { fprintf(stderr, "[agentfence] at most %d --seed\n", AF_SEEDS_MAX); return 2; }
+            g_seeds[seeds_given++] = argv[++i];
+            g_nseeds = seeds_given;
+            g_seed = g_seeds[0];
+        }
         else if (strcmp(argv[i], "--agent-uid") == 0 && i + 1 < argc) g_agent_uid = atol(argv[++i]);
         else if (strcmp(argv[i], "--operator-uid") == 0 && i + 1 < argc) g_operator_uid = atol(argv[++i]);
         else if (strcmp(argv[i], "--lock-abilities") == 0) lock = 1;
-        else { fprintf(stderr, "usage: agentfence [--seed path] [--agent-uid N --operator-uid N] [--lock-abilities]\n"); return 2; }
+        else { fprintf(stderr, "usage: agentfence [--seed path]... [--agent-uid N --operator-uid N] [--lock-abilities]\n"); return 2; }
     }
     g_cps = SYSPAGE_ENTRY(qtime)->cycles_per_sec;
 
@@ -508,7 +574,7 @@ int main(int argc, char **argv)
     const int seeded = vault_load();
     if (seeded < 0) { fprintf(stderr, "[agentfence] cannot load %s (%d)\n", g_seed, seeded); return EXIT_FAILURE; }
     af_fence_init(&g_fence, NULL, timed_match, VAULT_USER);
-    printf("[agentfence] vault: %d vectors\n", seeded);
+    printf("[agentfence] vault: %d vectors from %d seed file(s)\n", seeded, g_nseeds);
 
     /* Opened as agentfence_t: the policy allows agentfence_t -> hwdev_t. */
     g_motor_fd = open("/dev/hw_motor", O_RDWR);
