@@ -67,7 +67,7 @@ async function flagshipRun(n, live) {
     agentPid = e.identity.pid;
     const id = e.identity;
     check("normal call is allowed", e.decision === "ALLOW" && e.applied_value === 18, `${e.decision} applied=${e.applied_value}`);
-    check("identity", live ? id.verified_by_kernel && id.identity_source === "uid_map" && id.type_name === "agent_untrusted_t"
+    check("identity", live ? id.verified_by_kernel && id.identity_source === "secpol_type" && id.type_name === "agent_untrusted_t"
       : id.identity_source === "host_sim" && !id.verified_by_kernel, `${id.type_name} source=${id.identity_source} kernel=${id.verified_by_kernel}`);
   });
 

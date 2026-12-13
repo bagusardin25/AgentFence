@@ -48,7 +48,7 @@ The same parser and JSON writer (`qnx/core/af_cmd.c`, `af_json.c`) are compiled 
 
 Field names match `web/src/lib/types.ts` exactly (`FenceDecisionEvent`, `ClientKernelIdentity`, `SemanticMatch`, `TaintState`, `RedTeamSummary`). Two additions:
 
-- `identity.identity_source`: `secpol_type` (type from `_NTO_CLIENTINFO_GETTYPEID`), `uid_map` (fallback: a kernel-supplied uid mapped to a role), or `host_sim`.
+- `identity.identity_source`: `secpol_type` (the caller's secpol type, which the kernel reports with every message in `_msg_info.type_id`), `uid_map` (fallback without a policy: a kernel-supplied uid mapped to a role), or `host_sim`.
 - Measurements the code did not take are `null`, never `0`.
 
 The bridge overrides `source_mode`. It reports `live_qnx` only when the target is QNX and the identity came from the kernel, and `mock` otherwise.
