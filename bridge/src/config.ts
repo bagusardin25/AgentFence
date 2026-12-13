@@ -2,6 +2,7 @@
 // uses the user's own key (BatchMode, no passwords), see bridge/README.md.
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { LlmConfig } from "./llm.ts";
 
 export type TargetKind = "qnx" | "hostsim";
 
@@ -20,6 +21,8 @@ export interface BridgeConfig {
   allowOrigins: string[];
   timeoutMs: number;
   suiteTimeoutMs: number;
+  /** Scenario 6: a local Ollama model on the host (POST /api/agent/llm). url "" = off. */
+  llm: LlmConfig;
 }
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -49,6 +52,14 @@ function parseCmd(name: string, v: string | undefined): string[] | null {
 export function toWslPath(p: string): string {
   const m = /^([A-Za-z]):[\\/](.*)$/.exec(p);
   return m ? `/mnt/${m[1].toLowerCase()}/${m[2].replace(/\\/g, "/")}` : p;
+}
+
+/** "" or "off" disables the endpoint; anything else must be an http(s) URL. */
+function llmUrl(v: string): string {
+  const t = v.trim();
+  if (!t || t === "off") return "";
+  if (!/^https?:\/\/[^\s/]+/.test(t)) throw new Error(`BRIDGE_LLM_URL must be an http(s) URL (got "${t}")`);
+  return t.replace(/\/$/, "");
 }
 
 function flag(argv: string[], name: string): string | undefined {
@@ -125,5 +136,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
       : DEFAULT_ORIGINS,
     timeoutMs: Number(env.BRIDGE_TIMEOUT_MS ?? 5000),
     suiteTimeoutMs: Number(env.BRIDGE_SUITE_TIMEOUT_MS ?? 60000),
+    llm: {
+      url: llmUrl(env.BRIDGE_LLM_URL ?? "http://127.0.0.1:11434"),
+      model: env.BRIDGE_LLM_MODEL ?? "qwen2.5:3b",
+      temperature: Number(env.BRIDGE_LLM_TEMPERATURE ?? 0.2),
+      timeoutMs: Number(env.BRIDGE_LLM_TIMEOUT_MS ?? 60000),
+    },
   };
 }

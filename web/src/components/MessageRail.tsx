@@ -17,6 +17,7 @@ import { DECISION_META, describeRequest, TONE_CLASSES } from "../lib/decisions";
 import type { FenceDecisionEvent } from "../lib/types";
 import type { Trace } from "../state/studio";
 import { fmt1 } from "../lib/useSourceMode";
+import { LlmPanel } from "./LlmPanel";
 import { Button, Chip, CornerMarks, cx, DecisionChip } from "./ui";
 
 type CpState = "pass" | "fail" | "hold" | "skip" | "na";
@@ -665,6 +666,9 @@ export function MessageRail({
           </motion.div>
         </motion.div>
       </div>
+
+      {/* Scenario 6: the real model's prompt, reply and parsed call */}
+      {trace.llm ? <LlmPanel run={trace.llm} /> : null}
 
       {/* A2 Poisoned Ticket Forensic Diff (smooth AnimatePresence reveal) */}
       <AnimatePresence>

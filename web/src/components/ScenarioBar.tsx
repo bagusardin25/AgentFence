@@ -1,6 +1,7 @@
 import { ArrowRight, ListChecks, Loader2, Play, RotateCcw, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { SCENARIOS } from "../lib/scenarios";
+import { LlmCard } from "./LlmCard";
 import { useStudio } from "../state/studio";
 import { Button, cx, DecisionChip } from "./ui";
 
@@ -107,13 +108,14 @@ export function ScenarioBar() {
                     >
                       {s.code}
                     </span>
-                    <span className="truncate font-display text-[13px] font-medium tracking-[-0.01em] text-ink">
+                    {/* Titles wrap instead of being cut off ("Normal comm…") when five tiles share one row. */}
+                    <span className="min-w-0 font-display text-[13px] leading-[1.2] font-medium tracking-[-0.01em] text-ink">
                       {s.title}
                     </span>
                     {isRunning ? (
                       <Loader2 size={13} className="ml-auto shrink-0 animate-spin text-accent" aria-label="running" />
                     ) : (
-                      <span className="kbd-cap ml-auto hidden opacity-60 transition-opacity group-hover:opacity-100 sm:inline-flex">
+                      <span className="kbd-cap ml-auto hidden shrink-0 opacity-60 transition-opacity group-hover:opacity-100 sm:inline-flex wide:hidden min-[1600px]:inline-flex">
                         {idx + 1}
                       </span>
                     )}
@@ -178,6 +180,9 @@ export function ScenarioBar() {
           </Button>
         </div>
       </div>
+
+      {/* Scenario 6: a real model instead of a script (not part of Play all) */}
+      <LlmCard />
 
       {/* Animated Play All Progress Beam */}
       {playing ? (

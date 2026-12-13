@@ -3,6 +3,7 @@
 #
 #   bash scripts/verify.sh          host: fence core (gcc + ASan/UBSan), TS<->C parity, bridge,
 #                                   flagship loop 3x from reset (host simulator, NOT QNX),
+#                                   scenario 6 (real LLM, if Ollama has qwen2.5:3b) 2x,
 #                                   Studio (mock + replay builds), replay data, script syntax
 #   bash scripts/verify.sh --qnx    the above, then on the QNX 8.0 VM (run_vm.sh start first):
 #                                   qcc build, deploy + end-to-end on the secure image, unit tests
@@ -105,6 +106,18 @@ run "bridge: install" deps bridge
 run "bridge: typecheck" pnpm -C bridge run typecheck
 run "bridge: HTTP tests over the host simulator" env AF_REQUIRE_HOSTSIM=1 pnpm -C bridge test
 run "flagship loop 3x from reset (host simulator)" node scripts/flagship_e2e.mjs --hostsim --runs 3
+# Scenario 6 needs a real model on this host (Ollama with qwen2.5:3b); nothing is downloaded.
+LLM_URL="${BRIDGE_LLM_URL:-http://127.0.0.1:11434}"
+LLM_MODEL="${BRIDGE_LLM_MODEL:-qwen2.5:3b}"
+have_llm() {
+  LLM_URL="$LLM_URL" LLM_MODEL="$LLM_MODEL" node -e 'fetch(process.env.LLM_URL + "/api/tags", { signal: AbortSignal.timeout(2000) })
+    .then((r) => r.json()).then((j) => process.exit(j.models?.some((m) => m.name === process.env.LLM_MODEL) ? 0 : 1), () => process.exit(1))'
+}
+if have_llm; then
+  run "scenario 6: real LLM 2x from reset (host simulator)" node scripts/llm_trials.mjs --hostsim --runs 2
+else
+  skip "scenario 6: real LLM (host simulator)" "no Ollama with $LLM_MODEL at $LLM_URL"
+fi
 
 # --- Studio ---------------------------------------------------------------------------
 run "web: install" deps web
@@ -142,6 +155,12 @@ if [ $QNX = 1 ]; then
     skip "qnx: build + e2e + unit tests on QNX 8.0" "no QNX SDP 8.0 at ~/qnx800"
   fi
   run "qnx: flagship loop 3x from reset (bridge -> QNX)" node scripts/flagship_e2e.mjs --qnx --runs 3
+  # Writes to .verify/, not evidence/ (the 20-trial evidence is scripts/llm_trials.mjs --qnx).
+  if have_llm; then
+    run "qnx: scenario 6 real LLM 2x from reset (bridge -> QNX)" node scripts/llm_trials.mjs --qnx --runs 2 --out .verify
+  else
+    skip "qnx: scenario 6 real LLM" "no Ollama with $LLM_MODEL at $LLM_URL"
+  fi
 else
   skip "qnx: target checks" "run with --qnx when the VM is up"
 fi

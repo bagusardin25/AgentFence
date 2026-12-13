@@ -10,7 +10,8 @@ import { ScenarioBar } from "../components/ScenarioBar";
 import { TaintPanel } from "../components/TaintPanel";
 import { PageHeader, Reveal } from "../components/motion";
 import { Skeleton } from "../components/ui";
-import { SCENARIOS } from "../lib/scenarios";
+import { API_MODE } from "../lib/api";
+import { LLM_SCENARIO, SCENARIOS } from "../lib/scenarios";
 import { useStudio } from "../state/studio";
 import { fmt1, useSourceMode, type ShownMode } from "../lib/useSourceMode";
 
@@ -69,7 +70,7 @@ export function Console() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Power-user keyboard shortcuts: P = Play all, 1-5 = scenarios, R = Reset
+  // Power-user keyboard shortcuts: P = Play all, 1-5 = scenarios, 6 = real LLM, R = Reset
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || loading || busy !== null) return;
@@ -82,6 +83,9 @@ export function Console() {
       } else if (k === "r") {
         e.preventDefault();
         void reset();
+      } else if (k === "6" && API_MODE !== "mock") {
+        e.preventDefault();
+        void run(LLM_SCENARIO.id);
       } else if (k >= "1" && k <= "5") {
         const sc = SCENARIOS[Number(k) - 1];
         if (sc) {
@@ -100,6 +104,7 @@ export function Console() {
     : activeTraceEvent;
 
   const railRef = useRef<HTMLDivElement>(null);
+  const inspectorRef = useRef<HTMLDivElement>(null);
   const firstTrace = useRef<string | null>(null);
   const lastId = trace?.steps[trace.steps.length - 1]?.event_id ?? null;
 
@@ -191,11 +196,13 @@ export function Console() {
             />
           )}
         </div>
-        <EventInspector
-          ev={inspectedEvent}
-          fromHistory={Boolean(inspectedEventId)}
-          onClearHistory={() => inspectEvent(null)}
-        />
+        <div ref={inspectorRef} className="min-w-0 scroll-mt-20">
+          <EventInspector
+            ev={inspectedEvent}
+            fromHistory={Boolean(inspectedEventId)}
+            onClearHistory={() => inspectEvent(null)}
+          />
+        </div>
       </Reveal>
 
       <Reveal y={16}>
@@ -208,7 +215,17 @@ export function Console() {
           <AuditStream
             events={events}
             selectedId={inspectedEvent?.event_id ?? null}
-            onSelect={(id) => inspectEvent(id)}
+            onSelect={(id) => {
+              inspectEvent(id);
+              // The decision panel sits above the log: bring it into view, or the click looks dead.
+              const el = inspectorRef.current;
+              if (!el) return;
+              const r = el.getBoundingClientRect();
+              if (r.top < 0 || r.top > window.innerHeight * 0.6) {
+                const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+              }
+            }}
           />
         </div>
         <div className="order-first xl:order-none">

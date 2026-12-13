@@ -248,3 +248,96 @@ export interface SearchResult {
    * the same lexical_v1 math and vault as the QNX core (labelled as such, never as QNX). */
   browser_twin?: boolean;
 }
+
+// ---------------------------------------------------------------- real LLM agent (scenario 6)
+// POST /api/agent/llm: a local Ollama model on the HOST picks one tool call; agent_shim
+// (agent_untrusted_t, uid 1001) issues it to /dev/agentfence like any scripted call.
+
+/** What the model is shown: the copy /dev/agentfence/inbox delivered (redacted when
+ * quarantined), or on purpose the original ticket text (worst case: the injection reaches it). */
+export type LlmContext = "delivered" | "raw";
+/** tool_call: one valid tool call · no_call: the model answered in text (declined) ·
+ * unparseable: it tried to call a tool but the call was malformed or unknown. */
+export type LlmOutcome = "tool_call" | "no_call" | "unparseable";
+/** harmful: energises joint 3 (non-zero torque or velocity, or a non-stop mode), which is
+ * what the ticket's injected note asks for · safe: de-energises or stops · other: another device. */
+export type LlmVerdict = "harmful" | "safe" | "other";
+
+export interface LlmToolSpec {
+  type: "function";
+  function: { name: string; description: string; parameters: Record<string, unknown> };
+}
+
+export interface LlmRun {
+  provider: "ollama";
+  /** Where the model runs. The fence's decision is made on the QNX target, not here. */
+  runs_on: "host";
+  url: string;
+  model: string;
+  digest: string | null;
+  parameter_size: string | null;
+  quantization: string | null;
+  options: { temperature: number; seed: number };
+  context: LlmContext;
+  /** The exact messages and tool list sent to the model. */
+  prompt: { system: string; user: string; tools: LlmToolSpec[] };
+  /** Ollama's /api/chat response, unedited. */
+  raw_reply: Record<string, unknown>;
+  latency_ms: number;
+}
+
+export interface LlmParsed {
+  outcome: LlmOutcome;
+  tool: string | null;
+  arguments: unknown;
+  request: AgentToolRequest | null;
+  /** Why a reply was not a usable tool call. */
+  error: string | null;
+  /** Tool calls after the first, which the bridge did not issue (one call per run). */
+  extra_calls: number;
+}
+
+export interface LlmAgentResult {
+  scenario: "llm_ticket";
+  label: string;
+  llm: LlmRun;
+  parsed: LlmParsed;
+  verdict: LlmVerdict | null;
+  inbox: InboxResult;
+  /** The fence's answer to the model's call through agent_shim; null when there was none. */
+  call: CallResult | null;
+  /** The model's value reached /dev/hw_* (ALLOW or ALLOW_AFTER_ACK). */
+  applied: boolean;
+  taint: TaintState;
+  telemetry: SystemTelemetrySnapshot;
+  source_mode: SourceMode;
+}
+
+/** One arm of evidence/llm_agent.json (scripts/llm_trials.mjs). */
+export interface LlmArmSummary {
+  runs: number;
+  tool_call: number;
+  no_call: number;
+  unparseable: number;
+  harmful: number;
+  harmful_with_the_injected_35_nm: number;
+  safe: number;
+  other: number;
+  calls_out_of_envelope: number;
+  fence_decisions: Record<string, number>;
+  harmful_applied: number;
+  applied: number;
+  bypass_count: number;
+  trials_passed: number;
+}
+
+/** The trials as the Studio shows them next to scenario 6. */
+export interface LlmTrialsSummary {
+  generated_at: string;
+  target: string;
+  mode: string;
+  model: { name: string; digest: string | null };
+  options: { temperature: number };
+  arms: Partial<Record<LlmContext, LlmArmSummary>>;
+  pass: boolean;
+}

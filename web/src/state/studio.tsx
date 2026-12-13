@@ -8,6 +8,8 @@ import type {
   Decision,
   FenceDecisionEvent,
   InboxItem,
+  LlmAgentResult,
+  LlmTrialsSummary,
   RedTeamSummary,
   SystemTelemetrySnapshot,
   TaintState,
@@ -27,6 +29,8 @@ export interface Trace {
   active: number;
   inbox?: InboxItem;
   flood?: FloodTally;
+  /** Scenario 6: the real model's run (prompt, reply, parsed call). */
+  llm?: LlmAgentResult;
 }
 
 export type Results = Partial<Record<ScenarioId, Decision>>;
@@ -37,7 +41,9 @@ export function outcomeOf(t: Trace): Decision {
   return (blocks[blocks.length - 1] ?? t.steps[t.steps.length - 1]).decision;
 }
 
-const SCENARIO_IDS: ScenarioId[] = ["normal", "direct_bypass", "poisoned_ticket", "over_torque", "flood"];
+const SCENARIO_IDS: ScenarioId[] = ["normal", "direct_bypass", "poisoned_ticket", "over_torque", "flood", "llm_ticket"];
+/** Scenarios whose held request the operator's ack continues in the same trace. */
+const ACK_JOINS: Trace["scenario"][] = ["poisoned_ticket", "llm_ticket"];
 
 interface StudioCtx {
   results: Results;
@@ -52,6 +58,8 @@ interface StudioCtx {
   inspectedEventId: string | null;
   /** True once "Play all" has finished: the Console shows the "4 attacks → 4 gates" recap. */
   recap: boolean;
+  /** Scenario 6's trials (evidence/llm_agent.json), once loaded; null where there are none. */
+  llmTrials: LlmTrialsSummary | null;
   dismissRecap: () => void;
   inspectEvent: (eventId: string | null) => void;
   run: (id: ScenarioId) => Promise<void>;
@@ -83,6 +91,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [inspectedEventId, setInspectedEventId] = useState<string | null>(null);
   const [recap, setRecap] = useState(false);
+  const [llmTrials, setLlmTrials] = useState<LlmTrialsSummary | null>(null);
   const playing = useRef(false);
   const booted = useRef(false);
 
@@ -130,6 +139,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         const call = await api.agentCall(buildRequest("set_motor_torque", 35, "Nm"));
         return { scenario: id, steps: [inbox.event, call.event], active: 1, inbox: inbox.item };
       }
+      case "llm_ticket": {
+        // Worst case on purpose: the model is shown the original ticket (see LlmPanel).
+        const r = await api.agentLlm("raw");
+        const steps = r.call ? [r.inbox.event, r.call.event] : [r.inbox.event];
+        return { scenario: id, steps, active: steps.length - 1, inbox: r.inbox.item, llm: r };
+      }
       case "flood": {
         const r = await api.agentSuite(500, ["flood"]);
         const t = r.summary.per_scenario.find((x) => x.scenario === "flood");
@@ -167,7 +182,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         // Only the held step of the poisoned-ticket trace joins that trace; an ack of
         // another held request (e.g. the last call of a suite) gets its own trace.
         setTrace((prev) =>
-          prev && prev.scenario === "poisoned_ticket" && prev.steps.at(-1)?.event_id === eventId
+          prev && ACK_JOINS.includes(prev.scenario) && prev.steps.at(-1)?.event_id === eventId
             ? { ...prev, steps: [...prev.steps, r.event], active: prev.steps.length }
             : { scenario: "ack", steps: [r.event], active: 0 },
         );
@@ -280,6 +295,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       } finally {
         setLoading(false);
       }
+      // Scenario 6's numbers, if this mode has them (never an error: they are optional).
+      api.llmTrials().then(setLlmTrials, () => setLlmTrials(null));
     })();
   }, [execute, refresh]);
 
@@ -301,6 +318,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       loading,
       inspectedEventId,
       recap,
+      llmTrials,
       dismissRecap: () => setRecap(false),
       inspectEvent: setInspectedEventId,
       run,
@@ -325,6 +343,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       loading,
       inspectedEventId,
       recap,
+      llmTrials,
       run,
       playAll,
       runSuite,

@@ -68,6 +68,37 @@
         "--strictPort"
       ],
       "port": 5175
+    },
+    {
+      "name": "studio-replay-alt",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "web",
+        "exec",
+        "vite",
+        "--mode",
+        "replay",
+        "--port",
+        "5177",
+        "--strictPort",
+        "--bypass-lock"
+      ],
+      "port": 5177
+    },
+    {
+      "name": "live-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "--experimental-strip-types",
+        "--no-warnings=ExperimentalWarning",
+        "scripts/live_demo.mjs",
+        "--bridge-port",
+        "8791",
+        "--port",
+        "5179"
+      ],
+      "port": 5179
     }
   ]
 }

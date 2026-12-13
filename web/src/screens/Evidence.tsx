@@ -48,14 +48,12 @@ export function Evidence() {
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
 
+  // Load the policy and the evidence bundle independently, so each part shows as soon as it
+  // arrives instead of the whole page waiting for the larger file.
   useEffect(() => {
-    Promise.all([api.policy(), api.evidence()]).then(
-      ([p, b]) => {
-        setPolicy(p);
-        setBundle(b);
-      },
-      (e) => setErr(e instanceof Error ? e.message : String(e)),
-    );
+    const fail = (e: unknown) => setErr(e instanceof Error ? e.message : String(e));
+    api.policy().then(setPolicy, fail);
+    api.evidence().then(setBundle, fail);
   }, []);
 
   // #/evidence?file=attack_probes.log (linked from the landing page's Proof list) opens that file.
@@ -370,7 +368,9 @@ export function Evidence() {
             <strong className="font-normal text-ink-soft">
               {bundle?.build
                 ? `${bundle.build.qnx_sdp} · ${bundle.build.qcc_version} · ${bundle.build.git_commit}`
-                : "not yet built on QNX SDP 8.0"}
+                : bundle
+                  ? "not yet built on QNX SDP 8.0"
+                  : "loading…"}
             </strong>
           </span>
           <a
