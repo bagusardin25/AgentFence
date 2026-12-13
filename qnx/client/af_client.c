@@ -27,9 +27,11 @@ int af_cl_devctl(int fd, int dcmd, void *data, size_t n)
     case EPERM:
     case EACCES:   return AF_ERR_PERM;
     case EINVAL:
+    case EBADMSG:
+    case EMSGSIZE:
     case ENOTTY:   return AF_ERR_INVAL;
     case EALREADY: return AF_ERR_STATE;
-    case ESRCH:    return AF_ERR_NOENT;
+    case ENOENT:   return AF_ERR_NOENT; /* the fence's "no such pid" */
     case ENOSPC:   return AF_ERR_FULL;
     default:
         fprintf(stderr, "[client] devctl 0x%x: %s\n", (unsigned)dcmd, strerror(rc));
@@ -42,7 +44,9 @@ int af_cl_devctl_at(int *fd, const char *path, int dcmd, void *data, size_t n)
     if (*fd < 0) *fd = af_cl_open(path);
     if (*fd < 0) return AF_ERR_IO;
     int rc = devctl(*fd, dcmd, data, n, NULL);
-    if (rc == EBADF || rc == ENOENT || rc == ESRCH) {
+    /* stale connection: the server was restarted (EBADF) or died (ESRCH). ENOENT is an
+     * answer from the fence, not a stale connection, so it is never sent twice. */
+    if (rc == EBADF || rc == ESRCH) {
         close(*fd);
         *fd = af_cl_open(path);
         if (*fd < 0) return AF_ERR_IO;
@@ -54,9 +58,11 @@ int af_cl_devctl_at(int *fd, const char *path, int dcmd, void *data, size_t n)
     case EPERM:
     case EACCES:   return AF_ERR_PERM;
     case EINVAL:
+    case EBADMSG:
+    case EMSGSIZE:
     case ENOTTY:   return AF_ERR_INVAL;
     case EALREADY: return AF_ERR_STATE;
-    case ESRCH:    return AF_ERR_NOENT;
+    case ENOENT:   return AF_ERR_NOENT; /* the fence's "no such pid" */
     case ENOSPC:   return AF_ERR_FULL;
     default:
         fprintf(stderr, "[client] devctl 0x%x on %s: %s\n", (unsigned)dcmd, path, strerror(rc));

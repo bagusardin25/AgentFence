@@ -30,12 +30,22 @@ allow agentfence_t hwdev_t:channel connect;
 
 # Base abilities each type needs just to run (spike E: a type without abilities
 # cannot even be started), plus its one permitted channel connection.
+# The two resource managers never fork or spawn, so neither ability is granted here.
+# On QNX 8.0 fork and spawn are default abilities of every process (procmgr.h: root and
+# non-root), so leaving them out does not deny them, and procmgr_ability() cannot take
+# them away either while a policy locks abilities (measured 13 Dec: agentfence's fork()
+# check at start still succeeds). This is listed as a known limit in the README.
+# hwdev_t may use priorities 64..70: the 100 Hz loop runs at 70, above the unprivileged
+# range (1..63) that any process, the agent included, may choose for itself. Without
+# this the agent could spin at FIFO 63 and starve the loop (measured 13 Dec: 149 missed
+# deadlines in 1.5 s with the loop at 50).
 allow hwdev_t self:ability {
-    nonroot pathspace spawn fork prot_exec pgrp map_fixed rconstraint
+    nonroot pathspace prot_exec pgrp map_fixed rconstraint
     public_channel runstate_burst prot_write_and_exec untrusted_exec sigev_thread
+    priority:64-70
 };
 allow agentfence_t self:ability {
-    nonroot pathspace spawn fork prot_exec pgrp map_fixed rconstraint
+    nonroot pathspace prot_exec pgrp map_fixed rconstraint
     public_channel runstate_burst prot_write_and_exec untrusted_exec sigev_thread
     channel_connect:hwdev_t
 };
