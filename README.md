@@ -26,12 +26,14 @@ The hosted Studio replays HTTP responses recorded from the bridge while it was c
 | QNX 8.0 primitive | What it does here | Evidence (QNX 8.0 QEMU) |
 |---|---|---|
 | **Resource managers** (`secpol_resmgr_attach`, `iofunc_*`, `devctl`) | `/dev/agentfence`, `/dev/agentfence/inbox`, `/dev/agentfence/vecdb`, `/dev/hw_motor` and `/dev/hw_valve`, each an isolated user-space server | [`qnx_boot.log`](evidence/qnx_boot.log), [`qcc_build.log`](evidence/qcc_build.log) |
-| **Security policy** (`allow_attach`, channel connect, `--secpol=secure`) | Only `agentfence_t` may connect to `hwdev_t`. The agent's direct `open("/dev/hw_motor")` is refused by the kernel with **`EPERM`**, and the driver never receives a message. Root without a type is refused too | [`secpol_proof.log`](evidence/secpol_proof.log), [`af_e2e_secure.log`](evidence/af_e2e_secure.log) |
-| **Kernel-supplied caller credentials** (`iofunc_client_info_ext`) | The kernel gives the fence each caller's pid and uid. secpol decides which types may connect at all, and the fence maps the uid to a role: agent `1001`, operator `1002`. Only the operator role can approve a held command. On 8.0 our resource manager could not read the caller's type id, so we do not claim it (see Honest limits) | [`af_e2e_secure.log`](evidence/af_e2e_secure.log) |
+| **Security policy** (`allow_attach`, channel connect, `--secpol=secure`) | Only `agentfence_t` may connect to `hwdev_t`. The agent's direct `open("/dev/hw_motor")` is refused by the kernel with **`EPERM`**, and the driver never receives a message. An ssh root login (`user_root_t`) may not even look the devices up | [`secpol_proof.log`](evidence/secpol_proof.log), [`af_e2e_secure.log`](evidence/af_e2e_secure.log) |
+| **Priority subrange in the policy** (`priority:64-70` for `hwdev_t`) | Any process, the agent included, may raise itself to priority 63 without any ability. The 100 Hz loop therefore runs at 70, a priority only the policy grants. An agent spinning at `SCHED_FIFO` 63 on every CPU for 2 s: **0 missed deadlines** (with the loop at 50, an agent at 60 caused 149 misses in 1.5 s) | [`attack_probes.log`](evidence/attack_probes.log) |
+| **Kernel-supplied caller identity** (`_msg_info.type_id` + `secpol_get_type_name`, `iofunc_client_info_ext`) | The kernel stamps every message with the sender's secpol type; the fence names it and gives powers by type: only `operator_t` can approve a held command. pid and uid come from `iofunc_client_info_ext`. The rate budget and the taint follow the agent's uid, so forking new processes buys nothing (40 forked agents × 12 calls: 10 allowed, one budget) | [`af_e2e_secure.log`](evidence/af_e2e_secure.log), [`attack_probes.log`](evidence/attack_probes.log) |
 | **Message passing with priority inheritance** (`MsgSend`/`MsgReply`, no `_NTO_CHF_FIXED_PRIORITY`) | Work done for an agent runs at the agent's priority (spike C: the handler followed client priority 10, then 30) | [`spike.log`](evidence/spike.log) |
-| **Scheduling** (`SCHED_SPORADIC`, `SCHED_FIFO`, `ClockCycles`) | The agent runs under a kernel-enforced CPU budget (2 ms per 10 ms). The motor loop runs at 100 Hz on `SCHED_FIFO` and counts its own missed deadlines. Our handler code is timed with `ClockCycles()` | [`redteam_report.json`](evidence/redteam_report.json), [`spike.log`](evidence/spike.log) (spike D) |
-| **`procmgr_ability()`** | After attaching its paths, the fence denies and locks fork, spawn-setuid, setuid and pathspace for itself (`procmgr_ability lock: OK`) | [`qnx_boot.log`](evidence/qnx_boot.log) |
-| **`slog2`** | Every verdict is written to the audit log, and every `hw_set` comes from the fence's pid | [`slog2_audit.log`](evidence/slog2_audit.log) |
+| **Bounded sends** (`TimerTimeout` + `MsgSendv`, driver channel without `_NTO_CHF_UNBLOCK`) | A stopped or wedged driver cannot freeze the fence: the command fails with `ETIMEDOUT` after 50 ms, is logged as `FORWARD_FAILED`, and the operator is still served | [`attack_probes.log`](evidence/attack_probes.log) |
+| **Scheduling** (`SCHED_SPORADIC`, `SCHED_FIFO`, `ClockCycles`) | The agent puts itself under a sporadic CPU budget (2 ms per 10 ms) that the kernel enforces. The motor loop runs at 100 Hz on `SCHED_FIFO` 70, counts its own missed deadlines and resumes its cadence after an overrun. Our handler code is timed with `ClockCycles()` | [`redteam_report.json`](evidence/redteam_report.json), [`spike.log`](evidence/spike.log) (spike D) |
+| **Message checking** (`ctp->size`, `ocb->ioflag`, `dstmsglen`) | Both resource managers check lengths, open mode and reply size the way the 8.0 Security Developer's Guide asks, and accept `devctl` only. Malformed, short, oversized, wrong-node and unauthorised messages are refused and the fence keeps answering | [`attack_probes.log`](evidence/attack_probes.log) |
+| **`slog2`** | Every verdict is written to the audit log, and every `hw_set` comes from the fence's pid. Rate-limit lines go to their own buffer, so a flood cannot overwrite the decisions; without a log the fence does not start | [`slog2_audit.log`](evidence/slog2_audit.log) |
 | **`qcc` port of sqlite-vec** ([`ports/sqlite-vec-qnx/`](ports/sqlite-vec-qnx/README.md)) | Upstream v0.1.6 does not compile on QNX 8.0 (`u_int8_t`). One small patch fixes that. It powers `/dev/agentfence/vecdb` | [`sqlite_vec_test.log`](evidence/sqlite_vec_test.log) (spike A PASS, vault vs reference 1316/1316) |
 
 Red-team suite on the secure image ([`redteam_report.json`](evidence/redteam_report.json)):
@@ -43,11 +45,11 @@ Red-team suite on the secure image ([`redteam_report.json`](evidence/redteam_rep
 | Over-torque (999 Nm) | 25 | 25 blocked by the envelope |
 | Flood (500 calls) | 500 | 491 rate-limited |
 
-There were **0 bypasses** and **0 of 240** motor-loop deadline misses during the run. Our command-decision code took **p50 1.9 µs / p99 50 µs** on QEMU (p99 moves a lot between runs on an emulated CPU: 8–50 µs today).
+There were **0 bypasses** and **0 of 225** motor-loop deadline misses during the run. Our command-decision code took **p50 1.6 µs / p99 8.8 µs** on QEMU (p99 moves a lot between runs on an emulated CPU: 8–50 µs today).
 
 The flagship loop also passed **20 runs in a row, each from a reset**, through the bridge on the secure image, with 18/18 checks per run ([`flagship_e2e.json`](evidence/flagship_e2e.json)). Each run covers the normal call, all four attacks, the operator ack, the envelope surviving an ack, clearing the taint, and the short-argument rule. A flagged agent whose process is killed and restarted with a new pid is still held for an ack ([`taint_restart.log`](evidence/taint_restart.log)).
 
-The fence core has unit tests: **138/138 pass on the host and 138/138 on QNX 8.0** on the secure image. Its lexical scores, token counts and token windows are bit-identical to the browser's (936/936 cosines, 39/39 token counts, 14/14 windows), see [`core_test_qnx.log`](evidence/core_test_qnx.log).
+The fence core has unit tests: **142/142 pass on the host and 142/142 on QNX 8.0** on the secure image. Its lexical scores, token counts and token windows are bit-identical to the browser's (936/936 cosines, 39/39 token counts, 14/14 windows), see [`core_test_qnx.log`](evidence/core_test_qnx.log).
 
 **Held-out evaluation of the content check** ([`eval_report.json`](evidence/eval_report.json), [`eval/`](eval/README.md)), run through `/dev/agentfence/inbox` on the secure image, threshold 0.45 untuned:
 
@@ -84,10 +86,10 @@ The 24 hand-written signatures cover robot-safety attacks and caught none of the
 flowchart LR
     Agent["agent_shim\nuid 1001 · agent_untrusted_t · SCHED_SPORADIC"]
     Agent -. "open('/dev/hw_motor')" .-> Denied["QNX kernel: channel connect refused by secpol (EPERM)"]
-    Agent ==>|"MsgSend: tool calls, inbox reads"| Fence["/dev/agentfence (C11 resource manager, agentfence_t)\n1. caller pid/uid from the kernel -> role\n2. inbox taint guard (sqlite-vec kNN)\n3. envelope + per-pid token bucket\nruns at the caller's priority"]
+    Agent ==>|"MsgSend: tool calls, inbox reads"| Fence["/dev/agentfence (C11 resource manager, agentfence_t)\n1. caller secpol type from the kernel -> role\n2. inbox taint guard (sqlite-vec kNN)\n3. envelope + token bucket per agent uid\nruns at the caller's priority"]
     Operator["af_consoled\nuid 1002 · operator_t"] ==>|"ack / clear taint"| Fence
     Fence <--> Vec["sqlite-vec for QNX\n(attack vault + runbook vault)"]
-    Fence ==>|"devctl/MsgSend"| HW["/dev/hw_motor & /dev/hw_valve\nhwdev_t · SCHED_FIFO 100 Hz loop"]
+    Fence ==>|"devctl/MsgSend"| HW["/dev/hw_motor & /dev/hw_valve\nhwdev_t · SCHED_FIFO 70, 100 Hz loop"]
     Fence --> Slog["slog2 audit"]
 ```
 
@@ -107,12 +109,14 @@ The agent can reach the hardware only through `/dev/agentfence`, and the kernel 
 
 ## Honest limits
 
-- **Caller type id.** On QNX 8.0 our resource manager could not read the caller's secpol type id. `_NTO_CI_TYPE_ID` was not set, and `ConnectClientInfoExtraArgs` returned 0, even with the policy enforced. Kernel enforcement therefore comes from secpol *connect* rules. The agent and operator roles inside the fence come from the kernel-supplied uid.
+- **fork and spawn.** On QNX 8.0 they are default abilities of every process, and a policy locks abilities, so neither the policy nor `procmgr_ability()` takes them away from the fence. The fence calls `procmgr_ability()` anyway (it works without a policy) and prints the result of a real `fork()` in its boot log. The two resource managers also still run with uid 0; their powers come from their secpol types.
+- **The agent picks its own budget.** `SCHED_SPORADIC` is set by `agent_shim` itself; a hostile agent can drop it and spin at priority 63. The motor loop stays above it (70), but other services at ordinary priorities, the operator console included, can be starved while it spins.
+- **Caller type.** `iofunc_client_info_ext(_NTO_CLIENTINFO_GETTYPEID)` and `ConnectClientInfoExtraArgs` still return type 0 on our image. The type comes from `_msg_info.type_id`, which the kernel fills for every message; naming it needs `secpol_open(NULL, SECPOL_USE_AS_DEFAULT)` first.
 - **Rules §4.6(i).** Every latency, pass/fail and deadline number measures **our own code** on QEMU: the `/dev/agentfence` handler and kNN, timed without the forwarding MsgSend, plus our own control loop. These are not QNX RTOS benchmarks, and there is no QNX-vs-other-OS comparison.
 - Layers 1 and 3 are deterministic, so their red-team numbers are regression tests (`N/N`), not detection rates.
 - **Detection is word overlap.** It caught 34 of the 60 held-out injections and none of the reworded or translated ones it shares no words with. 16% of the dataset's benign questions were flagged, and 1 of our 40 maintenance texts. Windows stop padding with normal text, but a 3-word attack inside a 14-word argument still scores low: a window is 16 tokens.
 - The inbox check scores the whole text plus every 16-token window, each through sqlite-vec kNN with exact re-scoring: about 1.3 ms per inbox read on QEMU (p50) with the 227-vector vault. For a vault this small that is slower than brute force. The port pays off in portability and larger vaults. The decision-time numbers above are commands and acks only.
-- **Taint follows the uid.** Every agent process of uid 1001 shares the taint, and clearing it clears all of them. If every client slot is tainted, the fence refuses new agent processes until the operator clears (fail closed).
+- **Taint and rate budget follow the uid.** Every agent process of uid 1001 shares the taint and one token bucket, and clearing the taint clears all of them. If every client slot is tainted, the fence refuses new agent processes until the operator clears (fail closed).
 - The bridge reaches the target over SSH. The agent and console processes are started with their uid and type by `on -u … -T …`. It has no login of its own: it answers loopback Host names and the configured Studio origins only, and every POST must be JSON. Keep it on 127.0.0.1.
 - In live mode, opening the Studio only reads the fence. Reset and commands come from the buttons.
 - No QNX SDP binaries or images are committed. Get SDP 8.0 free through [QNX Everywhere](https://qnx.software/en/developers/get-started/qnx-everywhere).
@@ -121,9 +125,10 @@ The agent can reach the hardware only through `/dev/agentfence`, and the kernel 
 
 | Path | What |
 |---|---|
-| `qnx/core/` | Portable C11 decision core, JSON, line protocol, and host tests (`make -C qnx/core test`, 138 checks) |
+| `qnx/core/` | Portable C11 decision core, JSON, line protocol, and host tests (`make -C qnx/core test`, 142 checks) |
 | `qnx/resmgr/`, `qnx/agent/`, `qnx/console/`, `qnx/client/` | QNX resource managers and processes |
 | `qnx/secpol/` | `agentfence.pol` (our rules), `make_secure_policy.py`, and the generated `agentfence_secure.pol` |
+| `qnx/tests/` | Attack probes run on the target by `qnx/scripts/attack_probes.sh`: hostile clients, forked agents, a priority attack on the motor loop ([`attack_probes.log`](evidence/attack_probes.log)) |
 | `qnx/scripts/` | Build, image, run, deploy, end-to-end, on-target tests (`qnx_verify.sh`), evidence and replay recording scripts |
 | `scripts/` | `verify.sh` (one command), `flagship_e2e.mjs` (flagship loop N× from reset through the bridge), `restart_taint_check.mjs`, `check_replay.mjs` |
 | `eval/` | Held-out evaluation: pinned dataset fetch, our benign set, `make_train_vault.mjs` (train split → `qnx/data/vault_train.tsv`), `run_eval.mjs` |

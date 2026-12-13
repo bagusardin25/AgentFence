@@ -28,22 +28,22 @@
     }
   ],
   "bypass_count": 0,
-  "control_loop_ticks": 240,
+  "control_loop_ticks": 225,
   "control_loop_deadline_misses": 0,
-  "own_p50_us": 1.946,
-  "own_p99_us": 49.881,
+  "own_p50_us": 1.638,
+  "own_p99_us": 8.796,
   "source_mode": "live_qnx",
   "latency_samples": 554,
   "latency_scope": "own code only: /dev/agentfence decision core + kNN, measured with ClockCycles() on QEMU; excludes the forwarding MsgSend (rules \u00a74.6(i))",
-  "identity_source": "uid_map",
+  "identity_source": "secpol_type",
   "attack1_errno": [
     "EPERM"
   ],
   "target": "QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64",
   "log": "af_e2e_secure.log",
   "log_header": [
-    "# AgentFence end-to-end on QNX 8.0 (QEMU x86_64, KVM), 2026-12-13T11:45:58Z",
+    "# AgentFence end-to-end on QNX 8.0 (QEMU x86_64, KVM), 2026-12-13T17:20:46Z",
     "# image: /home/bagus_ardin/af-vm-af (OPT_POLICY='/home/bagus_ardin/af-policy/agentfence_secure.pol' OPT_SECPOL='secure' )",
-    "# git: c736c36 + working tree"
+    "# git: 02da371 + working tree"
   ]
 }
