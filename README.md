@@ -2,7 +2,7 @@
 
 **A zero-trust QNX 8.0 capability firewall (`/dev/agentfence`) that stops prompt-injected AI agents from abusing physical `/dev/*` hardware: kernel-enforced `secpol` channel rules, kernel-verified caller types, offline `sqlite-vec` taint tracking of untrusted content, and deterministic physical envelopes. No cloud dependency.**
 
-[Live Companion Studio (*not yet*)](#) · [Demo Video (<3:00, *not yet*)](#) · [Codelab (*not yet*)](#) · [Submission Notes](./SUBMISSION.md)
+[Live Studio](https://agentfence-qnx.vercel.app) (demo mode: simulated in the browser until QEMU runs are recorded) · [Watch the 4 attacks](https://agentfence-qnx.vercel.app/#/console?play) · [Demo Video (<3:00, *not yet*)](#) · [Codelab (*not yet*)](#) · [Submission Notes](./SUBMISSION.md)
 
 > *Hero screenshot / GIF of the 4-attack QNX 8.0 QEMU Red-Team Studio will be added in P5–P11.*
 
