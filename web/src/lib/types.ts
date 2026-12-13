@@ -27,7 +27,7 @@ export interface ClientKernelIdentity {
   sched_policy: SchedPolicy;
   sched_priority: number;
   verified_by_kernel: boolean;
-  /** secpol_type: type id from the kernel · uid_map: role from the kernel-supplied uid · host_sim: not QNX. Absent in the browser simulation. */
+  /** secpol_type: secpol type the kernel reports with the message · uid_map: role from the kernel-supplied uid (no policy) · host_sim: not QNX. Absent in the browser simulation. */
   identity_source?: "secpol_type" | "uid_map" | "host_sim";
 }
 

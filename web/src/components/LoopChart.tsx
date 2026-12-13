@@ -121,7 +121,8 @@ export function LoopChart({ t, samples = [] }: { t: SystemTelemetrySnapshot | nu
             {t && t.control_loop_ticks !== null ? (
               <p className="text-[11.5px] leading-5 text-muted">
                 <strong className="font-medium text-ink-soft">
-                  {t.control_loop_ticks.toLocaleString("en-US")} loops ran on QNX 8.0, {t.control_loop_deadline_misses ?? 0} missed the{" "}
+                  {t.control_loop_ticks.toLocaleString("en-US")} {t.control_loop_ticks === 1 ? "loop" : "loops"} ran
+                  {t.mode === "mock" ? " in the simulator" : " on QNX 8.0"}, {t.control_loop_deadline_misses ?? 0} missed the{" "}
                   <span className="font-mono text-deny">{periodMs} ms</span> deadline.
                 </strong>{" "}
                 These are the loop's own counters. Per-tick timings are not exported yet, so no trace is drawn. It times our own loop, not the QNX RTOS.

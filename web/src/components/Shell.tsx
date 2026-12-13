@@ -2,7 +2,7 @@ import { Cpu, Database, FileCheck2, FlaskConical, Radio, ShieldCheck, Terminal, 
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { API_MODE } from "../lib/api";
-import { useSourceMode } from "../lib/useSourceMode";
+import { useSourceMode, type ShownMode } from "../lib/useSourceMode";
 import type { Route } from "../lib/useHashRoute";
 import { BackToTop } from "./BackToTop";
 import { GridBackdrop, Logo, SPRING_SNAPPY } from "./motion";
@@ -22,6 +22,33 @@ function LiveClock() {
     return () => clearInterval(t);
   }, []);
   return <span className="font-mono text-[11px] tabular text-muted">{utc} UTC</span>;
+}
+
+// F-04: the platform chip says what the page is showing. A running clock appears only
+// next to a live QNX target; a replay or a simulation is not "now".
+const PLATFORM_TEXT: Partial<Record<ShownMode, string>> = {
+  live_qnx: "x86_64 · QEMU",
+  verified_replay: "recorded on x86_64 · QEMU",
+  mock: "runs in your browser",
+  host_sim: "host build · not QNX",
+};
+
+function PlatformChip() {
+  const shown = useSourceMode();
+  const text = PLATFORM_TEXT[shown];
+  if (!text) return null;
+  return (
+    <div className="hidden items-center gap-2 rounded-full border border-tint/[0.07] bg-tint/[0.02] px-2.5 py-1 xl:flex">
+      <Cpu size={12} className="text-muted" aria-hidden="true" />
+      <span className="font-mono text-[10.5px] text-ink-soft">{text}</span>
+      {shown === "live_qnx" ? (
+        <>
+          <span className="text-tint/15">|</span>
+          <LiveClock />
+        </>
+      ) : null}
+    </div>
+  );
 }
 
 function ModeBadge() {
@@ -129,12 +156,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
 
           {/* Right telemetry & mode badge */}
           <div className="order-2 flex items-center gap-2.5 md:order-3">
-            <div className="hidden items-center gap-2 rounded-full border border-tint/[0.07] bg-tint/[0.02] px-2.5 py-1 xl:flex">
-              <Cpu size={12} className="text-muted" aria-hidden="true" />
-              <span className="font-mono text-[10.5px] text-ink-soft">x86_64 · QEMU</span>
-              <span className="text-tint/15">|</span>
-              <LiveClock />
-            </div>
+            <PlatformChip />
             <ModeBadge />
             <ThemeToggle id="app-theme" />
           </div>

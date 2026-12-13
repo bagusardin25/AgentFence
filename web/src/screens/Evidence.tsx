@@ -269,7 +269,7 @@ export function Evidence() {
           hint="evidence/ in repo"
           right={
             <span className="rounded-full border border-tint/[0.09] bg-tint/[0.03] px-2.5 py-0.5 font-mono text-[10.5px] text-ink-soft">
-              {bundle ? `${presentCount}/${bundle.files.length} verified` : "…"}
+              {bundle ? `${presentCount}/${bundle.files.length} present` : "…"}
             </span>
           }
         />
