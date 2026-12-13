@@ -3,3 +3,8 @@
 *.pol text eol=lf
 *.tsv text eol=lf
 Makefile text eol=lf
+
+# Evidence is published with its sha256 (Studio Proof page): never convert line endings,
+# so a Windows checkout with core.autocrlf=true hashes the same bytes.
+evidence/** -text
+web/public/replay/** -text

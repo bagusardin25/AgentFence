@@ -101,18 +101,30 @@ jobs:
 
       - name: Tests
         run: pnpm test
+        env:
+          AF_REQUIRE_HOSTSIM: "1"
 
-  qnx-scripts:
-    name: QNX Scripts Syntax Check
+  verify:
+    name: verify (one command; flagship loop 3x from reset on the host simulator, replay data)
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check shell script syntax
-        run: |
-          bash -n qnx/spike/fetch_third_party.sh
-          bash -n qnx/scripts/deploy.sh
-          bash -n qnx/scripts/make_image.sh
-          sh -n qnx/scripts/start_agentfence.sh
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: |
+            bridge/pnpm-lock.yaml
+            web/pnpm-lock.yaml
+
+      - name: bash scripts/verify.sh
+        run: bash scripts/verify.sh

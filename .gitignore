@@ -40,3 +40,9 @@ docs
 
 .vercel
 .env*
+
+# scripts/verify.sh step logs
+.verify/
+
+# host-simulator eval runs (not QNX); the QNX result is evidence/eval_report.json
+eval/results/
