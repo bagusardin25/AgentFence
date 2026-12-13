@@ -1,6 +1,7 @@
 import { ArrowRight, ListChecks, Loader2, Play, RotateCcw, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { SCENARIOS } from "../lib/scenarios";
+import { LlmCard } from "./LlmCard";
 import { useStudio } from "../state/studio";
 import { Button, cx, DecisionChip } from "./ui";
 
@@ -178,6 +179,9 @@ export function ScenarioBar() {
           </Button>
         </div>
       </div>
+
+      {/* Scenario 6: a real model instead of a script (not part of Play all) */}
+      <LlmCard />
 
       {/* Animated Play All Progress Beam */}
       {playing ? (

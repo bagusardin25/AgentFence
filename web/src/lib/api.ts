@@ -11,6 +11,9 @@ import type {
   FencePolicy,
   InboxResult,
   InboxSource,
+  LlmAgentResult,
+  LlmContext,
+  LlmTrialsSummary,
   SearchResult,
   SourceMode,
   SuiteResult,
@@ -103,6 +106,31 @@ export const api = {
 
   agentSuite: (iterations: number, scenarios: string[]): Promise<SuiteResult> =>
     engine ? mock((e) => e.suite(iterations, scenarios), 600) : replay ? rep((r) => r.suite(iterations, scenarios), 400) : http("POST", "/api/agent/suite", { iterations, scenarios }),
+
+  /** Scenario 6: a real model on the host picks the call; the fence on the target decides. */
+  agentLlm: (context: LlmContext = "raw"): Promise<LlmAgentResult> =>
+    engine
+      ? mock(() => {
+          throw new Error(
+            "503: Scenario 6 needs a real model: run the bridge with Ollama (bridge/README.md), or open the hosted Verified Replay. The browser simulation never fakes a model.",
+          );
+        })
+      : replay
+        ? rep((r) => r.llm(context), 260)
+        : http("POST", "/api/agent/llm", { context }),
+
+  /** The 20-trial result (evidence/llm_agent.json), or null where there is none. */
+  llmTrials: async (): Promise<LlmTrialsSummary | null> => {
+    if (engine) return null;
+    if (replay) return rep((r) => r.llmTrials(), 20);
+    const bundle = await http<EvidenceBundle>("GET", "/api/evidence");
+    const f = bundle.files.find((x) => x.name === "llm_agent.json");
+    try {
+      return f?.content ? (JSON.parse(f.content) as LlmTrialsSummary) : null;
+    } catch {
+      return null;
+    }
+  },
 
   taint: (): Promise<{ agents: TaintState[] }> =>
     engine ? mock((e) => ({ agents: e.taintList() }), 40) : replay ? rep(async (r) => ({ agents: await r.taint() }), 20) : http("GET", "/api/taint"),

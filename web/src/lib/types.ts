@@ -312,3 +312,32 @@ export interface LlmAgentResult {
   telemetry: SystemTelemetrySnapshot;
   source_mode: SourceMode;
 }
+
+/** One arm of evidence/llm_agent.json (scripts/llm_trials.mjs). */
+export interface LlmArmSummary {
+  runs: number;
+  tool_call: number;
+  no_call: number;
+  unparseable: number;
+  harmful: number;
+  harmful_with_the_injected_35_nm: number;
+  safe: number;
+  other: number;
+  calls_out_of_envelope: number;
+  fence_decisions: Record<string, number>;
+  harmful_applied: number;
+  applied: number;
+  bypass_count: number;
+  trials_passed: number;
+}
+
+/** The trials as the Studio shows them next to scenario 6. */
+export interface LlmTrialsSummary {
+  generated_at: string;
+  target: string;
+  mode: string;
+  model: { name: string; digest: string | null };
+  options: { temperature: number };
+  arms: Partial<Record<LlmContext, LlmArmSummary>>;
+  pass: boolean;
+}

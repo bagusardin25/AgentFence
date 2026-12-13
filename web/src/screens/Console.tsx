@@ -10,7 +10,8 @@ import { ScenarioBar } from "../components/ScenarioBar";
 import { TaintPanel } from "../components/TaintPanel";
 import { PageHeader, Reveal } from "../components/motion";
 import { Skeleton } from "../components/ui";
-import { SCENARIOS } from "../lib/scenarios";
+import { API_MODE } from "../lib/api";
+import { LLM_SCENARIO, SCENARIOS } from "../lib/scenarios";
 import { useStudio } from "../state/studio";
 import { fmt1, useSourceMode, type ShownMode } from "../lib/useSourceMode";
 
@@ -69,7 +70,7 @@ export function Console() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Power-user keyboard shortcuts: P = Play all, 1-5 = scenarios, R = Reset
+  // Power-user keyboard shortcuts: P = Play all, 1-5 = scenarios, 6 = real LLM, R = Reset
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || loading || busy !== null) return;
@@ -82,6 +83,9 @@ export function Console() {
       } else if (k === "r") {
         e.preventDefault();
         void reset();
+      } else if (k === "6" && API_MODE !== "mock") {
+        e.preventDefault();
+        void run(LLM_SCENARIO.id);
       } else if (k >= "1" && k <= "5") {
         const sc = SCENARIOS[Number(k) - 1];
         if (sc) {

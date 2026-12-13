@@ -10,6 +10,7 @@
 //   node scripts/llm_trials.mjs --hostsim [--runs 3]    bridge + af_hostsim (NOT QNX);
 //                                                       writes .verify/llm_agent.json
 //   node scripts/llm_trials.mjs --url http://127.0.0.1:8787
+//   --out DIR   write llm_agent.json/.log there instead (scripts/verify.sh --qnx: .verify)
 //
 // Needs Ollama at BRIDGE_LLM_URL (default http://127.0.0.1:11434) with the model already
 // installed (BRIDGE_LLM_MODEL, default qwen2.5:3b); nothing is downloaded. A tricked model is
@@ -125,6 +126,9 @@ try {
   const health = await api("GET", "/api/health");
   const live = health.mode === "live_qnx";
   if (mode === "qnx" && !live) throw new Error(`bridge is not live QNX (mode=${health.mode}): ${health.error ?? ""}`);
+  const dir = flag("--out") ? join(ROOT, flag("--out")) : live ? join(ROOT, "evidence") : join(ROOT, ".verify");
+  const isEvidence = dir === join(ROOT, "evidence");
+  if (isEvidence && !live) throw new Error("only a live QNX run may write evidence/");
   const policy = await api("GET", "/api/policy");
   console.log(`llm trials: ${RUNS} x [${ARMS.join(", ")}] from reset against ${health.target_name ?? health.mode} (${health.mode})`);
 
@@ -216,11 +220,10 @@ try {
   }
   log.push(...Object.entries(arms).map(([a, s]) => `SUMMARY ${a}: ${oneLineJson(s)}`), `[llm-trials] ${passed ? "PASS" : "FAIL"} ${report.trials_passed}/${report.trials_requested}`, "");
 
-  const dir = live ? join(ROOT, "evidence") : join(ROOT, ".verify");
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "llm_agent.json"), JSON.stringify(report, null, 1) + "\n");
   writeFileSync(join(dir, "llm_agent.log"), log.join("\n"));
-  console.log(`wrote ${join(dir, "llm_agent.json")} and llm_agent.log${live ? "" : " (host simulator: not evidence)"}`);
+  console.log(`wrote ${join(dir, "llm_agent.json")} and llm_agent.log${isEvidence ? "" : live ? " (not evidence/)" : " (host simulator: not evidence)"}`);
   code = passed ? 0 : 1;
 } catch (e) {
   console.error(`[llm-trials] ERROR ${e.message ?? e}`);

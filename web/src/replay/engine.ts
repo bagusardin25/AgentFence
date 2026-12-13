@@ -16,6 +16,9 @@ import type {
   FencePolicy,
   InboxResult,
   InboxSource,
+  LlmAgentResult,
+  LlmContext,
+  LlmTrialsSummary,
   RedTeamSummary,
   SearchResult,
   SuiteResult,
@@ -66,6 +69,20 @@ interface Steps {
   example_calls?: Record<string, CallResult>;
 }
 
+/**
+ * Scenario 6 (web/public/replay/llm_replay.json, qnx/scripts/record_replay.mjs): one real-LLM
+ * run on QNX from a reset, with its own held request, ack and clear. It is its own recording,
+ * so after it (while the agent is flagged) only its ack and clear are served.
+ */
+interface LlmSteps {
+  llm_run: LlmAgentResult;
+  held: Record<string, Held>;
+  pending_after: Record<string, string | null>;
+  clear: { taint: TaintState };
+  taint_clear: { agents: TaintState[] };
+  status_after_clear: SystemTelemetrySnapshot;
+}
+
 export interface ReplayMeta {
   recorded_at: string;
   recorded_from: string;
@@ -103,6 +120,9 @@ const norm = (x: string) => x.replace(/\s+/g, " ").trim();
 
 export class ReplayEngine {
   private bundle: Promise<{ meta: ReplayMeta; steps: Steps }> | null = null;
+  private llmBundle: Promise<{ meta: ReplayMeta; steps: LlmSteps; trials: LlmTrialsSummary | null }> | null = null;
+  /** The taint on screen comes from the real-LLM recording (scenario 6). */
+  private llmActive = false;
   private tainted = false;
   /** The Vault example that tainted the agent, when it was not the poisoned ticket. */
   private taintExample: string | null = null;
@@ -130,6 +150,29 @@ export class ReplayEngine {
       return r.json();
     });
     return this.bundle;
+  }
+
+  private loadLlm() {
+    this.llmBundle ??= fetch(`${this.base}replay/llm_replay.json`).then((r) => {
+      if (!r.ok) throw new Error(`503: the real-LLM recording was not found (${r.status})`);
+      return r.json();
+    });
+    return this.llmBundle;
+  }
+
+  private async llmSteps(): Promise<LlmSteps> {
+    return (await this.loadLlm()).steps;
+  }
+
+  /** While the real-LLM run's flag is up, only its ack and clear were recorded. */
+  private notAfterLlm(): void {
+    if (!this.llmActive) return;
+    if (this.tainted)
+      throw new Error(
+        "409: Not in the QNX recording. After the real-LLM run only the operator's ack and clear were recorded; " +
+          "clear the flag in the panel (or Reset) to replay the other attacks.",
+      );
+    this.llmActive = false;
   }
 
   private async steps(): Promise<Steps> {
@@ -214,6 +257,7 @@ export class ReplayEngine {
     const s = await this.steps();
     this.tainted = false;
     this.taintExample = null;
+    this.llmActive = false;
     this.taintView = { kind: "initial" };
     this.events = [];
     this.session = { total: 0, blocked: 0, bypass: 0, torque: 0, psi: 0, lat: [], ticks: s.status_initial.control_loop_ticks ?? 0, misses: 0, cpu: null };
@@ -229,6 +273,7 @@ export class ReplayEngine {
 
   async call(req: AgentToolRequest): Promise<CallResult> {
     const s = await this.steps();
+    this.notAfterLlm();
     const t = this.tainted;
     let step: CallResult | undefined;
     if (t && this.taintExample !== null) {
@@ -254,6 +299,7 @@ export class ReplayEngine {
 
   async deliverInbox(source: InboxSource, text: string): Promise<InboxResult> {
     const s = await this.steps();
+    this.notAfterLlm();
     let step: InboxResult | undefined;
     if (norm(text) === norm(s.inbox_poison.item.text)) step = s.inbox_poison;
     else if (norm(text) === norm(s.inbox_benign.item.text)) step = s.inbox_benign;
@@ -274,6 +320,7 @@ export class ReplayEngine {
 
   async suite(iterations: number, scenarios: string[]): Promise<SuiteResult> {
     const s = await this.steps();
+    this.notAfterLlm();
     const key = [...scenarios].sort().join(",");
     let step: SuiteResult | undefined;
     if (iterations === 500 && key === "flood") step = this.tainted ? s.suite_flood_tainted : s.suite_flood_clean;
@@ -291,12 +338,13 @@ export class ReplayEngine {
 
   async taint(): Promise<TaintState[]> {
     const s = await this.steps();
+    const src = this.llmActive ? await this.llmSteps() : s;
     const v = this.taintView;
     const list =
-      v.kind === "pending" ? s.held[v.id]?.taint_pending
-      : v.kind === "acked" ? s.held[v.id]?.taint_after
+      v.kind === "pending" ? src.held[v.id]?.taint_pending
+      : v.kind === "acked" ? src.held[v.id]?.taint_after
       : v.kind === "tainted" ? (v.agents ? { agents: v.agents } : s.taint_after_poison)
-      : v.kind === "clear" ? s.taint_clear
+      : v.kind === "clear" ? src.taint_clear
       : s.taint_initial;
     return relabel((list ?? s.taint_after_poison).agents);
   }
@@ -304,7 +352,8 @@ export class ReplayEngine {
   async ack(eventId: string): Promise<AckResult> {
     const s = await this.steps();
     // Only the request currently held can be acked, as on the real fence.
-    const held = this.taintView.kind === "pending" && this.taintView.id === eventId ? s.held[eventId] : undefined;
+    const map = this.llmActive ? (await this.llmSteps()).held : s.held;
+    const held = this.taintView.kind === "pending" && this.taintView.id === eventId ? map[eventId] : undefined;
     if (!held) throw new Error(NOT_RECORDED);
     this.taintView = { kind: "acked", id: eventId };
     const served = this.serve(held.ack, [held.ack.event]);
@@ -313,13 +362,38 @@ export class ReplayEngine {
   }
 
   async clearTaint(pid: number): Promise<TaintState> {
-    const s = await this.steps();
+    const s = this.llmActive ? await this.llmSteps() : await this.steps();
     if (pid !== s.clear.taint.pid) throw new Error(NOT_RECORDED);
     this.tainted = false;
     this.taintExample = null;
     this.taintView = { kind: "clear" };
     this.account([], undefined, s.status_after_clear);
     return relabel(s.clear.taint);
+  }
+
+  /** Scenario 6: the recorded real-LLM run (the model's reply and the fence's answers). */
+  async llm(context: LlmContext): Promise<LlmAgentResult> {
+    await this.steps();
+    const L = await this.llmSteps();
+    const run = L.llm_run;
+    if (context !== run.llm.context) throw new Error(NOT_RECORDED);
+    const events = [run.inbox.event, ...(run.call ? [run.call.event] : [])];
+    const served = this.serve(run, events);
+    this.llmActive = true;
+    this.taintExample = null;
+    this.tainted = run.taint.tainted;
+    const pending = L.pending_after.llm_run;
+    this.taintView = pending ? { kind: "pending", id: pending } : { kind: "tainted", agents: [run.taint] };
+    return served;
+  }
+
+  /** The 20-trial summary (evidence/llm_agent.json) recorded next to the run. */
+  async llmTrials(): Promise<LlmTrialsSummary | null> {
+    try {
+      return relabel((await this.loadLlm()).trials);
+    } catch {
+      return null;
+    }
   }
 
   async search(query: string, vault: Vault | "all", topK: number): Promise<SearchResult> {
