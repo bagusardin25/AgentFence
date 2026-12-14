@@ -30,6 +30,9 @@ export const EVIDENCE_FILES: { name: string; description: string }[] = [
   { name: "attack_probes.log", description: "Hostile clients, forked agents, a priority attack on the motor loop and a stalled driver, against the running system (qnx/scripts/attack_probes.sh)" },
   { name: "llm_agent.json", description: "A real LLM (Ollama qwen2.5:3b, on the host) reads the poisoned ticket 20 times; what it called and what the fence on QNX did (scripts/llm_trials.mjs)" },
   { name: "llm_agent.log", description: "Every prompt, model digest and raw model reply of those runs, with the fence's decision" },
+  { name: "llm_on_qnx_secpol.log", description: "Scenario 6b: the model process runs on QNX as secpol type llm_t, and the kernel refuses it /dev/agentfence and /dev/hw_* (EPERM) (qnx/scripts/llm_deploy.sh)" },
+  { name: "llm_on_qnx.json", description: "Scenario 6b: the same LLM runs ON QNX (llama.cpp as llm_t) and reads the poisoned ticket 20+20 times; what it called and what the fence did (scripts/llm_trials.mjs --engine qnx)" },
+  { name: "llm_on_qnx.log", description: "Every rendered prompt and the model's unedited output on QNX, with the fence's decision (no timings are kept)" },
   { name: "slog2_audit.log", description: "The QNX system log (slog2) for one full demo run" },
 ];
 

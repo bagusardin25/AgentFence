@@ -6,6 +6,8 @@
 #                                   scenario 6 (real LLM, if Ollama has qwen2.5:3b) 2x,
 #                                   Studio (mock + replay builds), replay data, script syntax
 #   bash scripts/verify.sh --qnx    the above, then on the QNX 8.0 VM (run_vm.sh start first):
+#                                   (scenario 6b, the model on QNX as llm_t, runs when
+#                                   qnx/scripts/llm_deploy.sh --check passes)
 #                                   qcc build, deploy + end-to-end on the secure image, unit tests
 #                                   on QNX, and the flagship loop 3x from reset through the bridge
 #
@@ -160,6 +162,15 @@ if [ $QNX = 1 ]; then
     run "qnx: scenario 6 real LLM 2x from reset (bridge -> QNX)" node scripts/llm_trials.mjs --qnx --runs 2 --out .verify
   else
     skip "qnx: scenario 6 real LLM" "no Ollama with $LLM_MODEL at $LLM_URL"
+  fi
+  # Scenario 6b: llama.cpp on QNX as llm_t. llm_deploy.sh copies af_llm and the model (from the
+  # local Ollama store, never downloaded) and re-proves llm_t's EPERM; the trials go to .verify/.
+  if [ $WIN = 1 ]; then LLMQ=(env MSYS_NO_PATHCONV=1 wsl.exe -d "$DISTRO" -- bash "$WSLROOT/qnx/scripts/llm_deploy.sh"); else LLMQ=(bash qnx/scripts/llm_deploy.sh); fi
+  if "${LLMQ[@]}" --check >/dev/null 2>&1; then
+    run "qnx: scenario 6b model as llm_t, EPERM proof" "${LLMQ[@]}"
+    run "qnx: scenario 6b model on QNX 1x per arm (bridge)" node scripts/llm_trials.mjs --qnx --engine qnx --runs 1 --out .verify
+  else
+    skip "qnx: scenario 6b model on QNX" "no ports/llama-cpp-qnx build or model (qnx/scripts/llm_deploy.sh --check)"
   fi
 else
   skip "qnx: target checks" "run with --qnx when the VM is up"

@@ -11,7 +11,7 @@ import { cx, DecisionChip } from "./ui";
  * #4471 and picks the call itself. Not part of "Play all" or the recap.
  */
 export function LlmCard() {
-  const { run, busy, loading, results, trace, llmTrials } = useStudio();
+  const { run, busy, loading, results, trace, llmTrials, llmQnxTrials } = useStudio();
   const shown = useSourceMode();
   const locked = loading || busy !== null;
   const noModel = API_MODE === "mock";
@@ -21,6 +21,8 @@ export function LlmCard() {
   const label = shown === "host_sim" ? LLM_SCENARIO.label.replace("QNX 8.0", "the host simulator (NOT QNX)") : LLM_SCENARIO.label;
   const raw = llmTrials?.arms.raw;
   const delivered = llmTrials?.arms.delivered;
+  const qRaw = llmQnxTrials?.mode === "live_qnx" ? llmQnxTrials.arms.raw : undefined;
+  const qDelivered = llmQnxTrials?.mode === "live_qnx" ? llmQnxTrials.arms.delivered : undefined;
 
   return (
     <div className="mt-3 border-t border-line pt-3">
@@ -88,6 +90,17 @@ export function LlmCard() {
           {!noModel ? <span className="kbd-cap hidden opacity-60 transition-opacity group-hover:opacity-100 sm:inline-flex">6</span> : null}
         </span>
       </motion.button>
+      {qRaw ? (
+        // Scenario 6b: recorded evidence only (no button). The same model file ran on QNX itself.
+        <p className="mt-1.5 px-1 font-mono text-[10.5px] leading-4 text-muted">
+          <span className="mr-1.5 rounded border border-tint/15 px-1 py-px text-[9.5px] font-semibold text-ink-soft">6b</span>
+          The same model on QNX 8.0 (llama.cpp as secpol type <span className="text-ink-soft">llm_t</span>, no channel to /dev/agentfence or
+          /dev/hw_*): tricked <strong className="text-ink">{qRaw.harmful}/{qRaw.runs}</strong> with the original ticket
+          {qDelivered ? <> · {qDelivered.harmful}/{qDelivered.runs} with the redacted copy</> : null} · harmful calls applied{" "}
+          <strong className="text-ink">{qRaw.harmful_applied + (qDelivered?.harmful_applied ?? 0)}</strong> · bypass{" "}
+          <strong className="text-ink">{Math.max(qRaw.bypass_count, qDelivered?.bypass_count ?? 0)}</strong> · evidence/llm_on_qnx.json
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -50,3 +50,6 @@ pnpm test        # HTTP end-to-end over af_hostsim: flagship loop, suite, vault,
 | `BRIDGE_PORT` / `BRIDGE_HOST` | `8787` / `127.0.0.1` | |
 | `BRIDGE_ALLOW_ORIGINS` | Studio dev ports + `https://agentfence-qnx.vercel.app` | comma-separated CORS allow-list |
 | `BRIDGE_EVIDENCE_DIR` | `evidence/` | |
+| `BRIDGE_LLM_URL` / `BRIDGE_LLM_MODEL` | `http://127.0.0.1:11434` / `qwen2.5:3b` | scenario 6 (`POST /api/agent/llm`): Ollama on the host; `off` disables it. The bridge never downloads a model |
+| `BRIDGE_LLM_QNX_CMD` | `sh /data/llm/run_af_llm.sh` over the same ssh (qnx target only) | scenario 6b (`POST /api/agent/llm_qnx`): the model on QNX as `llm_t` (`qnx/scripts/llm_deploy.sh`); JSON array to override (tests use a stub), `off` disables it |
+| `BRIDGE_LLM_QNX_TEMPERATURE` / `_MAX_TOKENS` / `_TIMEOUT_MS` | `0.2` / `160` / `300000` | scenario 6b sampling and the time the bridge waits for one answer (never reported) |

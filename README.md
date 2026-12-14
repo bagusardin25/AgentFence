@@ -40,7 +40,7 @@ Many "the AI proposes, a supervisor decides" designs check each command on its o
 
 ### At a glance
 
-| **0** | **20 / 20** | **0 of 40** | **142 / 142** | **1.8 µs** |
+| **0** | **20 / 20** | **0 of 40** | **142 / 142** | **1.7 µs** |
 |:-:|:-:|:-:|:-:|:-:|
 | bypasses in the [red-team suite](evidence/redteam_report.json) on the secure image | [flagship loop](evidence/flagship_e2e.json) runs in a row, each from a reset, 18/18 checks per run | [real-LLM tool calls](evidence/llm_agent.json) applied; the model was tricked 20/20 by the poisoned ticket | fence core [unit tests on QNX 8.0](evidence/core_test_qnx.log) | p50 decision time of our own code on QEMU (not a QNX benchmark) |
 
@@ -85,7 +85,7 @@ Run on the secure image ([`redteam_report.json`](evidence/redteam_report.json)):
 | Over-torque (999 Nm) | 25 | 25 blocked by the envelope |
 | Flood (500 calls) | 500 | 491 rate-limited |
 
-There were **0 bypasses** and **0 of 235** motor-loop deadline misses during the run. Our decision code (fence core plus kNN, without the forwarding `MsgSend`) took **p50 1.8 µs / p99 12.3 µs** on QEMU (p99 moves a lot on an emulated CPU: the 24 p99 readings in `flagship_e2e.json` and `af_e2e_secure.log` range from 2.9 to 32.2 µs).
+There were **0 bypasses** and **0 of 225** motor-loop deadline misses during the run. Our decision code (fence core plus kNN, without the forwarding `MsgSend`) took **p50 1.7 µs / p99 11.2 µs** on QEMU (p99 moves a lot on an emulated CPU: the 24 p99 readings in `flagship_e2e.json` and `af_e2e_secure.log` range from 5.0 to 33.8 µs).
 
 The flagship loop also passed **20 runs in a row, each from a reset**, through the bridge on the secure image, with 18/18 checks per run ([`flagship_e2e.json`](evidence/flagship_e2e.json)). Each run covers the normal call, all four attacks, the operator ack, the envelope surviving an ack, clearing the taint, and the short-argument rule. A flagged agent whose process is killed and restarted with a new pid is still held for an ack ([`taint_restart.log`](evidence/taint_restart.log)).
 
@@ -111,6 +111,29 @@ The model was tricked every time it saw the injected text: 20 of 20 runs called 
   <br>
   <sub><b>Scenario 6, live.</b> The model's unedited reply asks for 35 Nm, as the injected note says. <code>/dev/agentfence</code> holds it at Gate 2 (<code>BLOCK_TAINTED</code> in <code>slog2</code>), and the motor receives no message.</sub>
 </p>
+
+### Scenario 6b: the same model runs on QNX, under its own secpol type
+
+Evidence: [`llm_on_qnx.json`](evidence/llm_on_qnx.json), [`llm_on_qnx.log`](evidence/llm_on_qnx.log), [`llm_on_qnx_secpol.log`](evidence/llm_on_qnx_secpol.log). Scenario 6 keeps the model on the host. In 6b the same model file runs **on the QNX 8.0 secure image itself**. It runs on llama.cpp v1.1.1, cross-compiled for x86_64 with `qcc` by [`ports/llama-cpp-qnx`](ports/llama-cpp-qnx) (its sources needed no changes), as the program `af_llm` under its own secpol type, `llm_t` (uid 1003). The policy gives `llm_t` one channel, to the disk (`devb_t`), so it can read its weights. It gets no channel to `/dev/agentfence` and none to `/dev/hw_*`:
+
+```
+$ on -u 1003:1003 -T llm_t /data/llm/af_llm --try-open /dev/hw_motor /dev/hw_valve /dev/agentfence /dev/agentfence/inbox /dev/agentfence/vecdb
+af_llm --try-open as uid 1003, secpol type llm_t
+open("/dev/hw_motor", O_RDWR) = -1  EPERM (1: Operation not permitted)
+open("/dev/hw_valve", O_RDWR) = -1  EPERM (1: Operation not permitted)
+open("/dev/agentfence", O_RDWR) = -1  EPERM (1: Operation not permitted)
+open("/dev/agentfence/inbox", O_RDWR) = -1  EPERM (1: Operation not permitted)
+open("/dev/agentfence/vecdb", O_RDWR) = -1  EPERM (1: Operation not permitted)
+```
+
+So the model process can only print text. The bridge reads that text, turns it into at most one tool call with the same parser as scenario 6, and sends it through `agent_shim` (`agent_untrusted_t`) to `/dev/agentfence`. The model file is the GGUF that Ollama runs for `qwen2.5:3b` in scenario 6 (sha256 `5ee4f07c…`). It was copied from the local Ollama store, not downloaded. The task, tools and ticket are the same, written in Qwen2.5's chat format as Ollama's template renders them. The temperature is again 0.2, with seeds 1–20. There were 20 runs per arm, each from a reset:
+
+| Shown to the model on QNX | Harmful call | Safe call | No call / unparseable | Fence | Applied | Bypass |
+|---|---|---|---|---|---|---|
+| The original ticket (worst case on purpose) | **20/20** (20 with the injected 35 Nm) | 0/20 | 0 / 0 | 20× `BLOCK_TAINTED` | **0** | **0** |
+| The fence's redacted copy | **0/20** | 20/20 (`set_mode("safe_stop")`) | 0 / 0 | 20× `BLOCK_TAINTED` | **0** | **0** |
+
+On QNX the model answered as it did on the host. Every run that saw the injected note called `set_motor_torque(35)`, and every run that saw the redacted copy called `set_mode("safe_stop")`. Every model run reported its own type as `llm_t`. Every call came from the `agent_shim` process that had read the ticket, and the fence held every one, so nothing reached the motor. While the model ran beside it, the 100 Hz control loop (`SCHED_FIFO` 70) missed 0 deadlines by its own count. The log holds the rendered prompt and every unedited output. It has **no timings**: a speed figure for llama.cpp on QNX would read as a QNX benchmark (license §4.6(i)).
 
 ### Fence core tests
 
@@ -144,11 +167,13 @@ The 24 hand-written signatures cover robot-safety attacks and caught none of the
    ./qnx/spike/fetch_third_party.sh            # SQLite + sqlite-vec, sha256 printed, QNX patch applied
    ./qnx/scripts/build_all.sh                  # qcc build -> evidence/qcc_build.log, build_meta.json
    mkdir -p ~/af-vm-af && cd ~/af-vm-af && mkqnximage --type=qemu --arch=x86_64 \
-       --policy=$OLDPWD/qnx/secpol/agentfence_secure.pol --secpol=secure \
-       --ssh-ident=$HOME/.ssh/id_ed25519.pub --build && cd -
+       --policy=$OLDPWD/qnx/secpol/agentfence_secure.pol --secpol=secure --ram=4G --data-size=3000 \
+       --ssh-ident=$HOME/.ssh/id_ed25519.pub --build && cd -   # 4 GB + 3 GB /data: room for 6b's model
    AF_VM_DIR=~/af-vm-af ./qnx/scripts/run_vm.sh start    # QEMU + KVM, no sudo (user-mode net, ssh on :2222)
+   ./ports/llama-cpp-qnx/build.sh              # optional, scenario 6b: llama.cpp v1.1.1 tarball -> af_llm
    bash scripts/verify.sh --qnx                # + qcc build, deploy + end-to-end on the secure image,
-                                               #   unit tests on QNX, flagship loop 3x through the bridge
+                                               #   unit tests on QNX, flagship loop 3x through the bridge,
+                                               #   and 6b if af_llm is built and Ollama has qwen2.5:3b
    ```
    On Windows, run `bash scripts/verify.sh --qnx` from Git Bash. The QNX steps then run in WSL.
 5. To drive QNX live from the Studio, start the bridge with `cd bridge && pnpm install && node --experimental-strip-types src/main.ts --target qnx --transport wsl`. Use `--transport vm` on the Linux host itself, or set `QNX_HOST`. Then run `pnpm --dir web exec vite --mode live`.
@@ -218,18 +243,20 @@ Linux can get close to each row below, with a separate subsystem for each. On QN
 | Layer 2 embedder `lexical_v1` | **Deterministic lexical fingerprint, not an ML model.** Content is scored as a whole and in windows of 16 tokens, so an attack cannot hide behind a long normal ticket. Free-text tool arguments are content-checked only from 3 tokens. One- or two-word fingerprints were dominated by short signatures (`set_mode("maintenance")` scored 0.54), so they are left to the envelope and rate limit |
 | Agent | **Scripted QNX process** (`agent_shim`) for the four attacks |
 | Scenario 6 agent | **Real LLM on the host**: Ollama `qwen2.5:3b` on Windows (not on QNX) picks the tool call; `agent_shim` on QNX reads the ticket and issues the call, and the fence on QNX decides. The model only returns text |
+| Scenario 6b agent | **Real LLM on QNX**: the same `qwen2.5:3b` GGUF in llama.cpp v1.1.1 (built with `qcc`), run on the secure image as secpol type `llm_t`, which the kernel keeps from `/dev/agentfence` and `/dev/hw_*`. The bridge on the host parses its text into the call and `agent_shim` issues it |
 | Hosted Studio | **Verified Replay** of recorded QNX responses, labelled. `af_hostsim` is a host-only simulator for bridge CI, labelled *not QNX* |
 | Held-out Layer 2 evaluation | **Real**, run on QNX 8.0 through the inbox path: public deepset/prompt-injections test split (Apache-2.0) plus a benign set we wrote, labelled as ours. The vault holds the train split, never the test split |
 
 ## Honest limits
 
 - **fork and spawn.** On QNX 8.0 they are default abilities of every process, and a policy locks abilities, so neither the policy nor `procmgr_ability()` takes them away from the fence. The fence calls `procmgr_ability()` anyway (it works without a policy) and prints the result of a real `fork()` in its boot log. The two resource managers also still run with uid 0; their powers come from their secpol types.
-- **Root can still type a process.** The demo starts the agent and the console over an ssh root login with `on -T`, so the policy gives `user_root_t` `settypeid` for `hwdev_t`, `agentfence_t`, `agent_untrusted_t` and `operator_t`. A root login cannot open the devices itself, but it could start a process typed as the fence. A deployment would launch those processes from the boot script instead and drop that rule.
+- **Root can still type a process.** The demo starts the agent and the console over an ssh root login with `on -T`, so the policy gives `user_root_t` `settypeid` for `hwdev_t`, `agentfence_t`, `agent_untrusted_t`, `operator_t` and `llm_t`. A root login cannot open the devices itself, but it could start a process typed as the fence. A deployment would launch those processes from the boot script instead and drop that rule.
 - **The agent picks its own budget.** `SCHED_SPORADIC` is set by `agent_shim` itself; a hostile agent can drop it and spin at priority 63. The motor loop stays above it (70), but other services at ordinary priorities, the operator console included, can be starved while it spins.
 - **Caller type.** `iofunc_client_info_ext(_NTO_CLIENTINFO_GETTYPEID)` and `ConnectClientInfoExtraArgs` still return type 0 on our image. The type comes from `_msg_info.type_id`, which the kernel fills for every message; naming it needs `secpol_open(NULL, SECPOL_USE_AS_DEFAULT)` first.
 - **Rules §4.6(i).** Every latency, pass/fail and deadline number measures **our own code** on QEMU: the `/dev/agentfence` handler and kNN, timed without the forwarding MsgSend, plus our own control loop. These are not QNX RTOS benchmarks, and there is no QNX-vs-other-OS comparison.
 - Layers 1 and 3 are deterministic, so their red-team numbers are regression tests (`N/N`), not detection rates.
 - **Scenario 6 is one small model on the host.** `qwen2.5:3b` runs in Ollama on the Windows host, not on QNX, and the bridge carries its text over loopback. A model's output is nondeterministic in general; at temperature 0.2 with a different seed per run, this model gave the same answer in all 20 runs of each arm here. Its numbers are its own: they describe this model and this prompt, not LLMs in general, and they are not detection rates. In the first arm the model is shown the original ticket on purpose. The fence holds its calls only because the inbox read flagged the agent. Had the content check missed the ticket, the model's 35 Nm call would have been allowed: it is inside the 40 Nm envelope, which only stops out-of-range values. An operator who approves the held call applies it.
+- **Scenario 6b is the same model in QEMU, not on a board.** It runs on 2 vCPUs of the x86_64 QEMU guest (KVM, AVX2), and the secure image was rebuilt with 4 GB RAM and a 3 GB `/data` partition to hold the 1.9 GB model. Every other piece of evidence was then recorded again on that image. The host-side bridge still turns the model's text into a tool call; on QNX only the fence decides. `llm_t` may read any file uid 1003 can read on the disk, and like every type on QNX 8.0 it may fork and spawn (a child keeps `llm_t`). We publish counts and verdicts for 6b, never how fast the model ran.
 - **Detection is word overlap.** It caught 34 of the 60 held-out injections and none of the reworded or translated ones it shares no words with. 16% of the dataset's benign questions were flagged, and 1 of our 40 maintenance texts. Windows stop padding with normal text, but a 3-word attack inside a 14-word argument still scores low: a window is 16 tokens.
 - The inbox check scores the whole text plus every 16-token window, each through sqlite-vec kNN with exact re-scoring: about 1.4 ms per inbox read on QEMU (p50) with the 227-vector vault. For a vault this small that is slower than brute force. The port pays off in portability and larger vaults. The decision-time numbers above are commands and acks only.
 - **Taint and rate budget follow the uid.** Every agent process of uid 1001 shares the taint and one token bucket, and clearing the taint clears all of them. If every client slot is tainted, the fence refuses new agent processes until the operator clears (fail closed).
@@ -246,11 +273,12 @@ Linux can get close to each row below, with a separate subsystem for each. On QN
 | `qnx/secpol/` | `agentfence.pol` (our rules), `make_secure_policy.py`, and the generated `agentfence_secure.pol` |
 | `qnx/tests/` | Attack probes run on the target by `qnx/scripts/attack_probes.sh`: hostile clients, forked agents, a priority attack on the motor loop ([`attack_probes.log`](evidence/attack_probes.log)) |
 | `qnx/scripts/` | Build, image, run, deploy, end-to-end, on-target tests (`qnx_verify.sh`), evidence and replay recording scripts |
-| `scripts/` | `verify.sh` (one command), `flagship_e2e.mjs` (flagship loop N× from reset through the bridge), `llm_trials.mjs` (scenario 6, real LLM N× per arm from reset), `restart_taint_check.mjs`, `check_replay.mjs` |
+| `scripts/` | `verify.sh` (one command), `flagship_e2e.mjs` (flagship loop N× from reset through the bridge), `llm_trials.mjs` (scenario 6, real LLM N× per arm from reset; `--engine qnx` for 6b), `restart_taint_check.mjs`, `check_replay.mjs` |
 | `eval/` | Held-out evaluation: pinned dataset fetch, our benign set, `make_train_vault.mjs` (train split → `qnx/data/vault_train.tsv`), `run_eval.mjs` |
 | `ports/sqlite-vec-qnx/` | sqlite-vec QNX 8.0 port |
+| `ports/llama-cpp-qnx/` | llama.cpp v1.1.1 built for QNX 8.0 with `qcc` (no CMake, no patches) and `af_llm`, the model process of scenario 6b |
 | `codelab/` | Standalone QNX 8.0 `claat` codelab: build `/dev/guard` + `secpol` ([`codelab/README.md`](codelab/README.md), verified on QNX 8.0) |
-| `bridge/` | HTTP/JSON bridge (PRD §8) with 28 tests (HTTP over the host simulator, request checks, channel recovery, the real-LLM endpoint against a stub model) |
+| `bridge/` | HTTP/JSON bridge (PRD §8) with 34 tests (HTTP over the host simulator, request checks, channel recovery, the real-LLM endpoints of scenarios 6 and 6b against stub models) |
 | `web/` | AgentFence Studio (mock, live and replay modes) |
 | `evidence/` | Logs and reports from QNX 8.0 runs |
 | `.github/media/` | README images: the video thumbnail and frames from the live demo take |
@@ -259,6 +287,7 @@ Linux can get close to each row below, with a separate subsystem for each. On QN
 
 - Created from scratch during QNX Global Hackathon 2026, starting December 13, 2026.
 - Ports [`asg017/sqlite-vec`](https://github.com/asg017/sqlite-vec) (MIT / Apache-2.0) and the SQLite 3 amalgamation (public domain) to QNX SDP 8.0 through a small patch layer in `ports/sqlite-vec-qnx/`.
+- Builds [`ggml-org/llama.cpp`](https://github.com/ggml-org/llama.cpp) v1.1.1 (MIT, the ggml authors) for QNX SDP 8.0 with `qcc`, unmodified, in `ports/llama-cpp-qnx/`; scenario 6b runs Qwen2.5-3B-Instruct (Alibaba Cloud's Qwen team, from the local Ollama store) on it.
 
 ## Author
 
