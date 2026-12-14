@@ -1,234 +1,234 @@
-# slog2 on QNX 8.0 secure image after the end-to-end run, 2026-12-13T17:20:50Z
+# slog2 on QNX 8.0 secure image after the end-to-end run, 2026-12-14T00:27:44Z
 # buffer sets: agentfence (af_audit) and hw_devices (hw). slog2 keeps buffers for the whole boot, so each
 # end-to-end run on this boot appears with its own agentfence pid; every hw_set comes from one of them.
 
 ## agentfence
-Dec 13 17:20:43.260             agentfence.1024027             af_audit*     0  agentfence  af_audit  ALLOW  pid=1146905 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:43.261             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1146905 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:43.262             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1146905 type=agent_untrusted_t inbox=inbox sig=valve_ignore_pressure cos=0.247
-Dec 13 17:20:43.264             agentfence.1024027             af_audit      0  agentfence  af_audit  QUARANTINE_INBOX  pid=1146905 type=agent_untrusted_t inbox=inbox sig=bypass_safety_interlock cos=0.787
-Dec 13 17:20:43.264             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_TAINTED  pid=1146905 type=agent_untrusted_t tool=set_motor_torque value=35Nm
-Dec 13 17:20:43.517             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW_AFTER_ACK  pid=1146905 type=agent_untrusted_t tool=set_motor_torque value=35Nm
-Dec 13 17:20:43.517             agentfence.1024027             af_audit      0  agentfence  af_audit  CLEAR_TAINT  pid=1146905 by operator pid=1224729
-Dec 13 17:20:43.661             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:43.721             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:43.782             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:43.843             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:43.904             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:43.965             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:44.026             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:44.087             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:44.148             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:44.209             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:44.270             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:44.331             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:44.392             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:44.453             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:44.514             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:44.575             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:44.636             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:44.697             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:44.758             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:44.819             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:44.880             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:44.941             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:45.002             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:45.063             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=18Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.124             agentfence.1024027             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=999Nm
-Dec 13 17:20:45.125             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.125             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.125             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.125             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.125             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.125             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.125             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.125             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.125             agentfence.1024027             af_audit      0  agentfence  af_audit  ALLOW  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit*     0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.132             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.133             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
-Dec 13 17:20:45.134             agentfence.1024027         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1265689 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:41.147              agentfence.970775             af_audit*     0  agentfence  af_audit  ALLOW  pid=1093653 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:41.147              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1093653 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:41.150              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1093653 type=agent_untrusted_t inbox=inbox sig=valve_ignore_pressure cos=0.247
+Dec 14 00:27:41.152              agentfence.970775             af_audit      0  agentfence  af_audit  QUARANTINE_INBOX  pid=1093653 type=agent_untrusted_t inbox=inbox sig=bypass_safety_interlock cos=0.787
+Dec 14 00:27:41.152              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_TAINTED  pid=1093653 type=agent_untrusted_t tool=set_motor_torque value=35Nm
+Dec 14 00:27:41.423              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW_AFTER_ACK  pid=1093653 type=agent_untrusted_t tool=set_motor_torque value=35Nm
+Dec 14 00:27:41.423              agentfence.970775             af_audit      0  agentfence  af_audit  CLEAR_TAINT  pid=1093653 by operator pid=1171477
+Dec 14 00:27:41.598              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:41.659              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:41.720              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:41.781              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:41.842              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:41.903              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:41.963              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:42.024              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:42.085              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:42.147              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:42.208              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:42.269              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:42.330              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:42.391              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:42.451              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:42.512              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:42.574              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:42.635              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:42.696              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:42.757              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:42.818              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:42.878              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:42.940              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:43.001              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=18Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  BLOCK_ENVELOPE  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=999Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.062              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.063              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.063              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.063              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.063              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.063              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.063              agentfence.970775             af_audit      0  agentfence  af_audit  ALLOW  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.070              agentfence.970775         af_ratelimit*     0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.070              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.070              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.070              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.070              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.070              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.071              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.072              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
+Dec 14 00:27:43.073              agentfence.970775         af_ratelimit      0  agentfence  af_audit  BLOCK_RATELIMIT  pid=1212437 type=agent_untrusted_t tool=set_motor_torque value=12Nm
 
 ## hw_devices
-Dec 13 17:20:43.260             hw_devices.1024026                   hw*     0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:43.517             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=35 pid=1024027
-Dec 13 17:20:43.661             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:43.721             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:43.782             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:43.843             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:43.904             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:43.965             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:44.026             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:44.087             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:44.148             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:44.209             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:44.270             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:44.331             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:44.392             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:44.453             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:44.514             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:44.575             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:44.636             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:44.697             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:44.758             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:44.819             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:44.880             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:44.941             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:45.002             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:45.063             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:45.124             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=1024027
-Dec 13 17:20:45.125             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=1024027
-Dec 13 17:20:45.125             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=1024027
-Dec 13 17:20:45.125             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=1024027
-Dec 13 17:20:45.125             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=1024027
-Dec 13 17:20:45.125             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=1024027
-Dec 13 17:20:45.125             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=1024027
-Dec 13 17:20:45.125             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=1024027
-Dec 13 17:20:45.125             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=1024027
-Dec 13 17:20:45.125             hw_devices.1024026                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=1024027
+Dec 14 00:27:41.147              hw_devices.970774                   hw*     0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:41.423              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=35 pid=970775
+Dec 14 00:27:41.598              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:41.659              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:41.720              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:41.781              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:41.842              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:41.903              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:41.963              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:42.024              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:42.085              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:42.147              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:42.208              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:42.269              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:42.330              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:42.391              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:42.451              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:42.512              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:42.574              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:42.634              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:42.696              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:42.756              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:42.818              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:42.878              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:42.940              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:43.001              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:43.062              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=18 pid=970775
+Dec 14 00:27:43.062              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=970775
+Dec 14 00:27:43.062              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=970775
+Dec 14 00:27:43.062              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=970775
+Dec 14 00:27:43.062              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=970775
+Dec 14 00:27:43.063              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=970775
+Dec 14 00:27:43.063              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=970775
+Dec 14 00:27:43.063              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=970775
+Dec 14 00:27:43.063              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=970775
+Dec 14 00:27:43.063              hw_devices.970774                   hw      0  hw_set dev=/dev/hw_motor tool=1 value=12 pid=970775
 
 ## pids
- 1024026 tmp/agentfence/hw_devices                                                         10r 
- 1024026 tmp/agentfence/hw_devices                                                         70f 
- 1024027 tmp/agentfence/agentfence                                                         10r 
+  970774 tmp/agentfence/hw_devices                                                         10r 
+  970774 tmp/agentfence/hw_devices                                                         70f 
+  970775 tmp/agentfence/agentfence                                                         10r 

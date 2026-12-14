@@ -1,12 +1,12 @@
-# AgentFence attack probes on QNX 8.0 (QEMU x86_64, KVM, --secpol=secure), 2026-12-13T17:20:52Z
+# AgentFence attack probes on QNX 8.0 (QEMU x86_64, KVM, --secpol=secure), 2026-12-14T00:27:46Z
 # target: QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
-# git: 02da371 + working tree; probes: qnx/tests/af_probe.c, qnx/tests/af_prio_probe.c
+# git: e5ca2f7 + working tree; probes: qnx/tests/af_probe.c, qnx/tests/af_prio_probe.c
 
 ## 1 hostile client as the agent (uid 1001, agent_untrusted_t)
 == probe as agent (uid 1001)
 open: ctl=3 inbox=4 vecdb=5
   ok   WHOAMI                                                     got 0 (No error)
-       identity: pid=1880089 uid=1001 type=agent_untrusted_t id_source=1 verified=1 prio=10
+       identity: pid=1826837 uid=1001 type=agent_untrusted_t id_source=1 verified=1 prio=10
 -- malformed requests
   ok   TOOL_CALL with a 4-byte payload                            got 77 (Bad message)
   ok   TOOL_CALL with a 0-byte payload                            got 77 (Bad message)
@@ -48,7 +48,7 @@ open: ctl=3 inbox=4 vecdb=5
 == probe as operator (uid 1002)
 open: ctl=3 vecdb=4
   ok   WHOAMI                                                     got 0 (No error)
-       identity: pid=1966105 uid=1002 type=operator_t id_source=1
+       identity: pid=1912853 uid=1002 type=operator_t id_source=1
   ok   TOOL_CALL from the operator (agents only)                  got 1 (Operation not permitted)
   ok   ACK of an event that is not held                           got 237 (Operation already in progress)
   ok   ACK with an unterminated event id                          got 237 (Operation already in progress)
@@ -59,14 +59,14 @@ open: ctl=3 vecdb=4
   ok   SEARCH with an unterminated query                          rc 0 (No error)
   ok   open("/dev/hw_motor") from the operator                    fd -1 errno 1 (Operation not permitted)
   ok   STATUS                                                     got 0 (No error)
-       status: total=558 blocked=520 tainted=0 vault=227 loop ticks=524 misses=0 backend=sqlite-vec v0.1.6 / SQLite 3.50.4
+       status: total=558 blocked=520 tainted=0 vault=227 loop ticks=628 misses=0 backend=sqlite-vec v0.1.6 / SQLite 3.50.4
 == PASS (0 unexpected)
   ok   operator cases
 
 ## 3 forked agent processes: 40 pids x 12 calls at once share one rate budget (audit A-01)
 == fork flood as agent (uid 1001)
 -- fork flood: 40 child processes x 12 calls (same uid, different pids)
-       40 children, elapsed 0.013 s: ALLOW 10, blocked 470, errors 0  (budget of one agent: 10.3)
+       40 children, elapsed 0.014 s: ALLOW 10, blocked 470, errors 0  (budget of one agent: 10.3)
   ok   allowed calls stay within the budget of one agent         
 == PASS (0 unexpected)
   ok   one budget per uid
@@ -77,9 +77,9 @@ uid 1001: SCHED_FIFO 64 -> rc 1 (Operation not permitted); now policy 2 prio 10;
   ok   agent refused above 63 (unprivileged range)
 uid 0: SCHED_FIFO 70 -> rc 0 (No error); now policy 1 prio 70; sched_get_priority_max(FIFO) 70
   ok   hwdev_t may take 70 (policy: priority:64-70)
- 1024026 tmp/agentfence/hw_devices                                                         10r 
- 1024026 tmp/agentfence/hw_devices                                                         70f 
- 1024027 tmp/agentfence/agentfence                                                         10r 
+  970774 tmp/agentfence/hw_devices                                                         10r 
+  970774 tmp/agentfence/hw_devices                                                         70f 
+  970775 tmp/agentfence/agentfence                                                         10r 
 
 ## 5 the agent spins at SCHED_FIFO 63 on every CPU for 2 s: does the 100 Hz loop miss deadlines?
 uid 1001: 2 busy thread(s) at SCHED_FIFO 63 for 2000 ms on 2 CPU(s); 2 got the priority
@@ -87,7 +87,7 @@ uid 1001: 2 busy thread(s) at SCHED_FIFO 63 for 2000 ms on 2 CPU(s); 2 got the p
   ok   0 missed deadlines while the agent spun at the top of its range
 
 ## 6 stalled driver: hw_devices stopped with SIGSTOP; the fence must still answer
-one call set_motor_torque 12: rc 260 (Connection timed out) decision -1 after 51.9 ms
+one call set_motor_torque 12: rc 260 (Connection timed out) decision -1 after 50.7 ms
        status: total=1039 blocked=990 tainted=0 vault=227 loop ticks=0 misses=0 backend=sqlite-vec v0.1.6 / SQLite 3.50.4
   ok   forward to the stopped driver fails with ETIMEDOUT, not a frozen fence
   ok   operator status still served while the driver is stopped

@@ -1,22 +1,22 @@
-# AgentFence end-to-end on QNX 8.0 (QEMU x86_64, KVM), 2026-12-13T17:20:46Z
+# AgentFence end-to-end on QNX 8.0 (QEMU x86_64, KVM), 2026-12-14T00:27:40Z
 # image: /home/bagus_ardin/af-vm-af (OPT_POLICY='/home/bagus_ardin/af-policy/agentfence_secure.pol' OPT_SECPOL='secure' )
-# git: 02da371 + working tree
+# git: e5ca2f7 + working tree
 
 ## start (MODE=secpol)
 == QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 == mode: secpol
-crw-rw-rw-  1 root root 0,   1 2026-12-13 17:20 /dev/agentfence
-crw-rw-rw-  1 root root 0,   1 2026-12-13 17:20 /dev/agentfence/inbox
-crw-rw-rw-  1 root root 0,   1 2026-12-13 17:20 /dev/agentfence/vecdb
+crw-rw-rw-  1 root root 0,   1 2026-12-14 00:27 /dev/agentfence
+crw-rw-rw-  1 root root 0,   1 2026-12-14 00:27 /dev/agentfence/inbox
+crw-rw-rw-  1 root root 0,   1 2026-12-14 00:27 /dev/agentfence/vecdb
 == /dev/hw_* as agentfence_t (root's login type may not even look them up)
-crw-rw----  1 0 0 0,   1 2026-12-13 17:20 /dev/hw_motor
-crw-rw----  1 0 0 0,   1 2026-12-13 17:20 /dev/hw_valve
+crw-rw----  1 0 0 0,   1 2026-12-14 00:27 /dev/hw_motor
+crw-rw----  1 0 0 0,   1 2026-12-14 00:27 /dev/hw_valve
 == /dev/hw_* as root
 ls: /dev/hw_motor: Operation not permitted
 == processes (pid, name, thread priority + policy: f FIFO, r RR)
- 1024026 tmp/agentfence/hw_devices                                                         10r 
- 1024026 tmp/agentfence/hw_devices                                                         70f 
- 1024027 tmp/agentfence/agentfence                                                         10r 
+  970774 tmp/agentfence/hw_devices                                                         10r 
+  970774 tmp/agentfence/hw_devices                                                         70f 
+  970775 tmp/agentfence/agentfence                                                         10r 
 == logs
 [hw] secpol_resmgr_attach(/dev/hw_motor) id=0 perms_set_by_policy=0
 [hw] secpol_resmgr_attach(/dev/hw_valve) id=1 perms_set_by_policy=0
