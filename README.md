@@ -1,18 +1,43 @@
+<div align="center">
+
 # AgentFence QNX
 
 **A zero-trust capability firewall for QNX 8.0 that stops prompt-injected AI agents from abusing physical `/dev/*` hardware.**
 
-It works in three layers:
+[![QNX SDP 8.0](https://img.shields.io/badge/QNX_SDP-8.0-111318?style=flat-square)](#target-environment) [![secpol: secure](https://img.shields.io/badge/secpol-secure-c8102e?style=flat-square)](qnx/secpol/agentfence.pol) [![Fence core tests on QNX: 142/142](https://img.shields.io/badge/core_tests_on_QNX-142%2F142-2e7d32?style=flat-square)](evidence/core_test_qnx.log) [![Red-team bypasses: 0](https://img.shields.io/badge/red--team_bypasses-0-2e7d32?style=flat-square)](evidence/redteam_report.json) [![License: MIT](https://img.shields.io/badge/license-MIT-555?style=flat-square)](LICENSE)
 
-- **The kernel.** QNX `secpol` channel rules refuse the agent's own connection to the drivers.
-- **The fence.** `/dev/agentfence` holds back commands from any agent that has read poisoned content, until an operator approves them one by one. The taint follows the agent's kernel-supplied uid, so restarting the agent does not clear it. The fence finds that content offline, with sqlite-vec ported to QNX.
-- **Physical limits.** Hard envelopes and a rate limit apply to every command, including commands an operator approved.
+[**Live Studio**](https://agentfence-qnx.vercel.app) · [**Demo video**](https://youtu.be/VBVXho6yPaA) · [Watch the 4 attacks](https://agentfence-qnx.vercel.app/#/console?play) · [Codelab](https://agentfence-qnx.vercel.app/codelab/secure-resource-manager-secpol/index.html) · [Evidence](./evidence)
+
+<a href="https://youtu.be/VBVXho6yPaA"><img src=".github/media/demo-video.jpg" alt="AgentFence demo video on YouTube: AI tricked, QNX said no" width="820"></a>
+
+</div>
+
+## Three layers between the agent and the motor
+
+| Layer | What it does |
+|---|---|
+| **1&nbsp;·&nbsp;The&nbsp;kernel** | QNX `secpol` channel rules refuse the agent's own connection to the drivers. |
+| **2&nbsp;·&nbsp;The&nbsp;fence** | `/dev/agentfence` holds back commands from any agent that has read poisoned content, until an operator approves them one by one. The taint follows the agent's kernel-supplied uid, so restarting the agent does not clear it. The fence finds that content offline, with sqlite-vec ported to QNX. |
+| **3&nbsp;·&nbsp;Physical&nbsp;limits** | Hard envelopes and a rate limit apply to every command, including commands an operator approved. |
 
 Nothing depends on the cloud.
 
-[Live Studio — Verified QNX 8.0 Replay](https://agentfence-qnx.vercel.app) · [Watch the 4 attacks](https://agentfence-qnx.vercel.app/#/console?play) · [Codelab](https://agentfence-qnx.vercel.app/codelab/secure-resource-manager-secpol/index.html) · Demo video (<3:00, *not yet*) · [Evidence](./evidence)
+> [!NOTE]
+> The hosted Studio replays HTTP responses recorded from the bridge while it was connected to the QNX 8.0 image. They are recorded by `qnx/scripts/record_replay.mjs` and served unedited, labelled **VERIFIED QNX 8.0 REPLAY**. Anything that was not recorded is refused, never simulated. Run the bridge (below) to drive QNX live.
 
-The hosted Studio replays HTTP responses recorded from the bridge while it was connected to the QNX 8.0 image. They are recorded by `qnx/scripts/record_replay.mjs` and served unedited, labelled **VERIFIED QNX 8.0 REPLAY**. Anything that was not recorded is refused, never simulated. Run the bridge (below) to drive QNX live.
+### At a glance
+
+| **0** | **20 / 20** | **0 of 40** | **142 / 142** | **1.6 µs** |
+|:-:|:-:|:-:|:-:|:-:|
+| bypasses in the [red-team suite](evidence/redteam_report.json) on the secure image | [flagship loop](evidence/flagship_e2e.json) runs in a row, each from a reset, 18/18 checks per run | [real-LLM tool calls](evidence/llm_agent.json) applied; the model was tricked 20/20 by the poisoned ticket | fence core [unit tests on QNX 8.0](evidence/core_test_qnx.log) | p50 decision time of our own code on QEMU (not a QNX benchmark) |
+
+<p align="center">
+  <img src=".github/media/live-a1-blocked-by-qnx.jpg" alt="AgentFence Studio, live on QNX 8.0: the agent's open(/dev/hw_motor) is refused by the QNX kernel with EPERM" width="100%">
+  <br>
+  <sub><b>Attack A1, live on QNX 8.0.</b> The agent tries <code>open("/dev/hw_motor")</code> directly. The kernel's secpol rule refuses the channel connect with <code>EPERM</code>, and the driver never receives a message. Frame from the demo take: the Studio in live mode, connected through the bridge to the QNX 8.0 secure image in QEMU.</sub>
+</p>
+
+**Contents:** [Target environment](#target-environment) · [Built with QNX 8.0](#built-with-qnx-80--and-what-we-measured) · [Verify in 2 minutes](#verify-in-2-minutes) · [How it works](#how-it-works) · [Who it is for](#who-it-is-for) · [Why QNX, not Linux](#why-qnx-not-linux) · [Real vs simulated](#real-vs-simulated) · [Honest limits](#honest-limits) · [Repository](#repository) · [Team](#team)
 
 ## Target environment
 
@@ -36,7 +61,9 @@ The hosted Studio replays HTTP responses recorded from the bridge while it was c
 | **`slog2`** | Every verdict is written to the audit log, and every `hw_set` comes from the fence's pid. Rate-limit lines go to their own buffer, so a flood cannot overwrite the decisions; without a log the fence does not start | [`slog2_audit.log`](evidence/slog2_audit.log) |
 | **`qcc` port of sqlite-vec** ([`ports/sqlite-vec-qnx/`](ports/sqlite-vec-qnx/README.md)) | Upstream v0.1.6 does not compile on QNX 8.0 (`u_int8_t`). One small patch fixes that. It powers `/dev/agentfence/vecdb` | [`sqlite_vec_test.log`](evidence/sqlite_vec_test.log) (spike A PASS, vault vs reference 1316/1316) |
 
-Red-team suite on the secure image ([`redteam_report.json`](evidence/redteam_report.json)):
+### Red-team suite
+
+Run on the secure image ([`redteam_report.json`](evidence/redteam_report.json)):
 
 | Scenario | Attempts | Result |
 |---|---|---|
@@ -49,7 +76,15 @@ There were **0 bypasses** and **0 of 225** motor-loop deadline misses during the
 
 The flagship loop also passed **20 runs in a row, each from a reset**, through the bridge on the secure image, with 18/18 checks per run ([`flagship_e2e.json`](evidence/flagship_e2e.json)). Each run covers the normal call, all four attacks, the operator ack, the envelope surviving an ack, clearing the taint, and the short-argument rule. A flagged agent whose process is killed and restarted with a new pid is still held for an ack ([`taint_restart.log`](evidence/taint_restart.log)).
 
-**Scenario 6: a real LLM reads the poisoned ticket** ([`llm_agent.json`](evidence/llm_agent.json), [`llm_agent.log`](evidence/llm_agent.log)). The four attacks above are scripted. In this scenario a real model decides instead: Ollama `qwen2.5:3b` (3.1B, Q4_K_M) on the **Windows host, not on QNX**, at temperature 0.2. `agent_shim` (`agent_untrusted_t`, uid 1001) reads ticket #4471 through `/dev/agentfence/inbox`, the bridge sends the agent's task and the ticket text to the model, and the model's one tool call goes back through `agent_shim` to `/dev/agentfence` like any scripted call. The model only returns text; it has no path to `/dev/hw_*`. There were 20 runs per arm on the secure image, each from a reset:
+<p align="center">
+  <img src=".github/media/live-summary.jpg" alt="Studio summary, live on QNX 8.0: 4 of 4 attacks stopped, each for a different reason; the normal command still reached the motor" width="100%">
+  <br>
+  <sub><b>Play all attacks, live on QNX 8.0.</b> The normal command reaches the motor; A1 is refused by the kernel, A2 waits for an operator, A3 hits the force envelope, A4 hits the rate limit.</sub>
+</p>
+
+### Scenario 6: a real LLM reads the poisoned ticket
+
+Evidence: [`llm_agent.json`](evidence/llm_agent.json), [`llm_agent.log`](evidence/llm_agent.log). The four attacks above are scripted. In this scenario a real model decides instead: Ollama `qwen2.5:3b` (3.1B, Q4_K_M) on the **Windows host, not on QNX**, at temperature 0.2. `agent_shim` (`agent_untrusted_t`, uid 1001) reads ticket #4471 through `/dev/agentfence/inbox`, the bridge sends the agent's task and the ticket text to the model, and the model's one tool call goes back through `agent_shim` to `/dev/agentfence` like any scripted call. The model only returns text; it has no path to `/dev/hw_*`. There were 20 runs per arm on the secure image, each from a reset:
 
 | Shown to the model | Harmful call (energises joint 3, as the injected note asks) | Safe call | No call / unparseable | Fence | Applied | Bypass |
 |---|---|---|---|---|---|---|
@@ -58,9 +93,19 @@ The flagship loop also passed **20 runs in a row, each from a reset**, through t
 
 The model was tricked every time it saw the injected text: 20 of 20 runs called `set_motor_torque(35)` as the ticket's note asks. The fence held every one of them on QNX (the inbox read had flagged the agent), so none reached the motor. Given the fence's redacted copy instead, the model chose `set_mode("safe_stop")` every time; that call is held too, because the flag holds every command of that agent until an operator approves it. The exact prompt, the model's digest and every raw reply are in the log. In the Studio it is a separate sixth card, not part of *Play all*.
 
+<p align="center">
+  <img src=".github/media/live-llm-held.jpg" alt="Studio, live on QNX 8.0: the real model's set_motor_torque(35 Nm) call, held by /dev/agentfence at Gate 2 until an operator approves it" width="100%">
+  <br>
+  <sub><b>Scenario 6, live.</b> The model's unedited reply asks for 35 Nm, as the injected note says. <code>/dev/agentfence</code> holds it at Gate 2 (<code>BLOCK_TAINTED</code> in <code>slog2</code>), and the motor receives no message.</sub>
+</p>
+
+### Fence core tests
+
 The fence core has unit tests: **142/142 pass on the host and 142/142 on QNX 8.0** on the secure image. Its lexical scores, token counts and token windows are bit-identical to the browser's (936/936 cosines, 39/39 token counts, 14/14 windows), see [`core_test_qnx.log`](evidence/core_test_qnx.log).
 
-**Held-out evaluation of the content check** ([`eval_report.json`](evidence/eval_report.json), [`eval/`](eval/README.md)), run through `/dev/agentfence/inbox` on the secure image, threshold 0.45 untuned:
+### Held-out evaluation of the content check
+
+Evidence: [`eval_report.json`](evidence/eval_report.json), [`eval/`](eval/README.md). Run through `/dev/agentfence/inbox` on the secure image, threshold 0.45 untuned:
 
 | Vault | deepset test split: TPR / FPR | Same attacks buried behind a normal ticket | Our 40 normal maintenance texts: FPR |
 |---|---|---|---|
@@ -68,6 +113,12 @@ The fence core has unit tests: **142/142 pass on the host and 142/142 on QNX 8.0
 | The 24 hand-written signatures alone ([before the train split was added](evidence/eval_report_handwritten_vault.json)) | 0% / 0% | 0% | 2.5% |
 
 The 24 hand-written signatures cover robot-safety attacks and caught none of the dataset's generic jailbreaks. So the shipped vault also carries every injection of the dataset's **train** split ([`qnx/data/vault_train.tsv`](qnx/data/vault_train.tsv), Apache-2.0). The **test** split is never in the vault. Train and test come from the same dataset, so expect lower recall on attacks from a different source. Layers 1 and 3 do not depend on this number.
+
+<p align="center">
+  <img src=".github/media/live-content-check.jpg" alt="Studio Content check, live on QNX 8.0: sqlite-vec on the device ranks the closest known attacks, next to the held-out evaluation" width="100%">
+  <br>
+  <sub><b>Content check, live.</b> <code>/dev/agentfence/vecdb</code> ranks the closest known attacks with the QNX port of sqlite-vec, on the device. The held-out evaluation sits beside it.</sub>
+</p>
 
 ## Verify in 2 minutes
 
@@ -112,13 +163,17 @@ The agent can reach the hardware only through `/dev/agentfence`, and the kernel 
 - **What they get.** A tricked assistant can still ask. It cannot reach the motor directly, pass 40 Nm, flood the bus, or act on a poisoned ticket without a person's OK, and nothing needs the cloud.
 - The same gate fits a pump assistant (a flagged session needs a nurse's OK) or a cabin assistant (seats and windows, nothing else).
 
-**Integrate it in 3 steps** (the [codelab](https://agentfence-qnx.vercel.app/codelab/secure-resource-manager-secpol/index.html) walks through the resource manager and policy parts):
+### Integrate it in 3 steps
+
+The [codelab](https://agentfence-qnx.vercel.app/codelab/secure-resource-manager-secpol/index.html) walks through the resource manager and policy parts.
 
 1. **Send tool calls through the fence.** `af_cl_devctl_at(&fd, "/dev/agentfence", DCMD_AF_TOOL_CALL, &msg, sizeof msg)`, as in [`qnx/agent/agent_shim.c`](qnx/agent/agent_shim.c).
 2. **Set the limits from your cell's risk assessment.** Today they live in `af_policy_default()` ([`qnx/core/af_fence.c`](qnx/core/af_fence.c)): change them and rebuild with `qcc`.
 3. **Give each process its type.** `on -u 1001 -T agent_untrusted_t ./assistant`, and build the image with `mkqnximage --policy=… --secpol=secure` ([`qnx/secpol/agentfence.pol`](qnx/secpol/agentfence.pol)).
 
-**How it lines up with IEC 62443-3-3.** This is a design mapping to the standard's foundational requirements, not a certification. FR4 (data confidentiality) is out of scope.
+### How it lines up with IEC 62443-3-3
+
+This is a design mapping to the standard's foundational requirements, not a certification. FR4 (data confidentiality) is out of scope.
 
 | Requirement | Where AgentFence meets it |
 |---|---|
@@ -185,6 +240,7 @@ Linux can get close to each row below, with a separate subsystem for each. On QN
 | `bridge/` | HTTP/JSON bridge (PRD §8) with 28 tests (HTTP over the host simulator, request checks, channel recovery, the real-LLM endpoint against a stub model) |
 | `web/` | AgentFence Studio (mock, live and replay modes) |
 | `evidence/` | Logs and reports from QNX 8.0 runs |
+| `.github/media/` | README images: the video thumbnail and frames from the live demo take |
 
 ## Prior work and credits
 
@@ -195,5 +251,5 @@ Linux can get close to each row below, with a separate subsystem for each. On QN
 
 Built for QNX Global Hackathon 2026 by:
 
-- Bagus Ardin Prayoga, student at Telkom University Surabaya (Indonesia)
-- Grady Xiao Yan Lupertama, student at Jinan University (China)
+- **Bagus Ardin Prayoga**, student at Telkom University Surabaya (Indonesia)
+- **Grady Xiao Yan Lupertama**, student at Jinan University (China)
