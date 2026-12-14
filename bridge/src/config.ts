@@ -3,6 +3,7 @@
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { LlmConfig } from "./llm.ts";
+import type { LlmQnxConfig } from "./llm_qnx.ts";
 
 export type TargetKind = "qnx" | "hostsim";
 
@@ -23,6 +24,8 @@ export interface BridgeConfig {
   suiteTimeoutMs: number;
   /** Scenario 6: a local Ollama model on the host (POST /api/agent/llm). url "" = off. */
   llm: LlmConfig;
+  /** Scenario 6b: llama.cpp on the QNX target as llm_t (POST /api/agent/llm_qnx). cmd null = off. */
+  llmQnx: LlmQnxConfig;
 }
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -81,6 +84,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
   ];
 
   let agentCmd = parseCmd("BRIDGE_AGENT_CMD", env.BRIDGE_AGENT_CMD);
+  // Scenario 6b: "off" disables it; a JSON argv replaces the default (tests use a stub).
+  const llmQnxRaw = env.BRIDGE_LLM_QNX_CMD?.trim();
+  let llmQnxCmd: string[] | null = llmQnxRaw === "off" ? null : parseCmd("BRIDGE_LLM_QNX_CMD", llmQnxRaw);
   const consoleRaw = env.BRIDGE_CONSOLE_CMD?.trim();
   let consoleCmd: string[] | "same" | null = consoleRaw === "same" ? "same" : parseCmd("BRIDGE_CONSOLE_CMD", consoleRaw);
 
@@ -113,6 +119,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     const operatorUid = env.QNX_OPERATOR_UID ?? "1002";
     agentCmd ??= ssh(`on -u ${agentUid}:${agentUid} -T agent_untrusted_t ${dir}/agent_shim --stdio`);
     consoleCmd ??= ssh(`on -u ${operatorUid}:${operatorUid} -T operator_t ${dir}/af_consoled --stdio`);
+    // qnx/scripts/llm_deploy.sh puts af_llm, its run script and the model in /data/llm
+    if (llmQnxRaw !== "off") llmQnxCmd ??= ssh(`sh ${env.QNX_LLM_DIR ?? "/data/llm"}/run_af_llm.sh`);
   }
 
   const port = Number(flag(argv, "--port") ?? env.BRIDGE_PORT ?? 8787);
@@ -141,6 +149,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
       model: env.BRIDGE_LLM_MODEL ?? "qwen2.5:3b",
       temperature: Number(env.BRIDGE_LLM_TEMPERATURE ?? 0.2),
       timeoutMs: Number(env.BRIDGE_LLM_TIMEOUT_MS ?? 60000),
+    },
+    llmQnx: {
+      cmd: llmQnxCmd,
+      temperature: Number(env.BRIDGE_LLM_QNX_TEMPERATURE ?? env.BRIDGE_LLM_TEMPERATURE ?? 0.2),
+      maxTokens: Number(env.BRIDGE_LLM_QNX_MAX_TOKENS ?? 160),
+      timeoutMs: Number(env.BRIDGE_LLM_QNX_TIMEOUT_MS ?? 300000),
     },
   };
 }

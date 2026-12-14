@@ -132,6 +132,18 @@ export const api = {
     }
   },
 
+  /** Scenario 6b's trials, the model on QNX as llm_t (evidence/llm_on_qnx.json), or null. */
+  llmQnxTrials: async (): Promise<LlmTrialsSummary | null> => {
+    if (engine) return null;
+    const bundle = replay ? await rep((r) => r.evidence(), 20) : await http<EvidenceBundle>("GET", "/api/evidence");
+    const f = bundle.files.find((x) => x.name === "llm_on_qnx.json");
+    try {
+      return f?.content ? (JSON.parse(f.content) as LlmTrialsSummary) : null;
+    } catch {
+      return null;
+    }
+  },
+
   taint: (): Promise<{ agents: TaintState[] }> =>
     engine ? mock((e) => ({ agents: e.taintList() }), 40) : replay ? rep(async (r) => ({ agents: await r.taint() }), 20) : http("GET", "/api/taint"),
 

@@ -60,6 +60,8 @@ interface StudioCtx {
   recap: boolean;
   /** Scenario 6's trials (evidence/llm_agent.json), once loaded; null where there are none. */
   llmTrials: LlmTrialsSummary | null;
+  /** Scenario 6b's trials, the same model on QNX as llm_t (evidence/llm_on_qnx.json); null where there are none. */
+  llmQnxTrials: LlmTrialsSummary | null;
   dismissRecap: () => void;
   inspectEvent: (eventId: string | null) => void;
   run: (id: ScenarioId) => Promise<void>;
@@ -92,6 +94,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [inspectedEventId, setInspectedEventId] = useState<string | null>(null);
   const [recap, setRecap] = useState(false);
   const [llmTrials, setLlmTrials] = useState<LlmTrialsSummary | null>(null);
+  const [llmQnxTrials, setLlmQnxTrials] = useState<LlmTrialsSummary | null>(null);
   const playing = useRef(false);
   const booted = useRef(false);
 
@@ -297,6 +300,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       }
       // Scenario 6's numbers, if this mode has them (never an error: they are optional).
       api.llmTrials().then(setLlmTrials, () => setLlmTrials(null));
+      api.llmQnxTrials().then(setLlmQnxTrials, () => setLlmQnxTrials(null));
     })();
   }, [execute, refresh]);
 
@@ -319,6 +323,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       inspectedEventId,
       recap,
       llmTrials,
+      llmQnxTrials,
       dismissRecap: () => setRecap(false),
       inspectEvent: setInspectedEventId,
       run,
@@ -344,6 +349,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       inspectedEventId,
       recap,
       llmTrials,
+      llmQnxTrials,
       run,
       playAll,
       runSuite,

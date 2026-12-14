@@ -39,7 +39,7 @@ export function LlmPanel({ run }: { run: LlmAgentResult }) {
         <Chip>
           temp {m.options.temperature} · seed {m.options.seed}
         </Chip>
-        <Chip>{m.latency_ms} ms on the host</Chip>
+        {m.latency_ms != null ? <Chip>{m.latency_ms} ms on the host</Chip> : null}
       </div>
       <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-2">
         <div className="min-w-0">

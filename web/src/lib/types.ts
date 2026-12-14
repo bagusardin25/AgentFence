@@ -269,21 +269,31 @@ export interface LlmToolSpec {
 }
 
 export interface LlmRun {
-  provider: "ollama";
-  /** Where the model runs. The fence's decision is made on the QNX target, not here. */
-  runs_on: "host";
+  /** "ollama" = scenario 6 (model on the host); "llama.cpp" = scenario 6b (model on QNX). */
+  provider: "ollama" | "llama.cpp";
+  /** Where the model runs. The fence's decision is always made on the QNX target. */
+  runs_on: "host" | "qnx" | "stub";
   url: string;
   model: string;
   digest: string | null;
   parameter_size: string | null;
   quantization: string | null;
-  options: { temperature: number; seed: number };
+  options: { temperature: number; seed: number; top_k?: number; top_p?: number; max_tokens?: number };
   context: LlmContext;
-  /** The exact messages and tool list sent to the model. */
-  prompt: { system: string; user: string; tools: LlmToolSpec[] };
-  /** Ollama's /api/chat response, unedited. */
+  /** The exact messages and tool list sent to the model (6b: also the rendered chat prompt). */
+  prompt: { system: string; user: string; tools: LlmToolSpec[]; rendered?: string };
+  /** The model's answer, unedited: Ollama's /api/chat response, or af_llm's stdout + stats. */
   raw_reply: Record<string, unknown>;
-  latency_ms: number;
+  /** Host only (scenario 6). Null on QNX: no speed figures of the model on QNX are kept. */
+  latency_ms: number | null;
+  /** Scenario 6b: the model process as af_llm itself reported it on QNX. */
+  process?: {
+    secpol_type: string | null;
+    uid: number | null;
+    prompt_tokens: number | null;
+    generated_tokens: number | null;
+    stop: string | null;
+  };
 }
 
 export interface LlmParsed {
@@ -298,7 +308,8 @@ export interface LlmParsed {
 }
 
 export interface LlmAgentResult {
-  scenario: "llm_ticket";
+  /** llm_ticket = scenario 6 (Ollama on the host); llm_on_qnx = scenario 6b (llama.cpp on QNX as llm_t). */
+  scenario: "llm_ticket" | "llm_on_qnx";
   label: string;
   llm: LlmRun;
   parsed: LlmParsed;

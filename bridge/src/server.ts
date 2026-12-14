@@ -6,6 +6,7 @@ import { ChannelError } from "./channel.ts";
 import type { BridgeConfig } from "./config.ts";
 import { evalReport, evidenceBundle } from "./evidence.ts";
 import { runLlmAgent } from "./llm.ts";
+import { runLlmOnQnx } from "./llm_qnx.ts";
 import { Target } from "./target.ts";
 
 const MAX_BODY = 64 * 1024;
@@ -81,6 +82,16 @@ export async function startBridge(cfg: BridgeConfig): Promise<Bridge> {
       llmBusy = true;
       try {
         return await runLlmAgent(target, cfg.llm, b);
+      } finally {
+        llmBusy = false;
+      }
+    },
+    // Scenario 6b: the model runs on QNX (llama.cpp as llm_t); same one-run-at-a-time rule.
+    "POST /api/agent/llm_qnx": async (b) => {
+      if (llmBusy) throw new ChannelError(409, "a real-LLM run is already in progress");
+      llmBusy = true;
+      try {
+        return await runLlmOnQnx(target, cfg.llmQnx, b);
       } finally {
         llmBusy = false;
       }
