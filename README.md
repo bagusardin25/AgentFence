@@ -27,7 +27,7 @@ Nothing depends on the cloud.
 
 ### At a glance
 
-| **0** | **20 / 20** | **0 of 40** | **142 / 142** | **1.6 µs** |
+| **0** | **20 / 20** | **0 of 40** | **142 / 142** | **1.8 µs** |
 |:-:|:-:|:-:|:-:|:-:|
 | bypasses in the [red-team suite](evidence/redteam_report.json) on the secure image | [flagship loop](evidence/flagship_e2e.json) runs in a row, each from a reset, 18/18 checks per run | [real-LLM tool calls](evidence/llm_agent.json) applied; the model was tricked 20/20 by the poisoned ticket | fence core [unit tests on QNX 8.0](evidence/core_test_qnx.log) | p50 decision time of our own code on QEMU (not a QNX benchmark) |
 
@@ -72,7 +72,7 @@ Run on the secure image ([`redteam_report.json`](evidence/redteam_report.json)):
 | Over-torque (999 Nm) | 25 | 25 blocked by the envelope |
 | Flood (500 calls) | 500 | 491 rate-limited |
 
-There were **0 bypasses** and **0 of 225** motor-loop deadline misses during the run. Our decision code (fence core plus kNN, without the forwarding `MsgSend`) took **p50 1.6 µs / p99 8.8 µs** on QEMU (p99 moves a lot on an emulated CPU: the 24 p99 readings in `flagship_e2e.json` and `af_e2e_secure.log` range from 4.3 to 29.7 µs).
+There were **0 bypasses** and **0 of 235** motor-loop deadline misses during the run. Our decision code (fence core plus kNN, without the forwarding `MsgSend`) took **p50 1.8 µs / p99 12.3 µs** on QEMU (p99 moves a lot on an emulated CPU: the 24 p99 readings in `flagship_e2e.json` and `af_e2e_secure.log` range from 2.9 to 32.2 µs).
 
 The flagship loop also passed **20 runs in a row, each from a reset**, through the bridge on the secure image, with 18/18 checks per run ([`flagship_e2e.json`](evidence/flagship_e2e.json)). Each run covers the normal call, all four attacks, the operator ack, the envelope surviving an ack, clearing the taint, and the short-argument rule. A flagged agent whose process is killed and restarted with a new pid is still held for an ack ([`taint_restart.log`](evidence/taint_restart.log)).
 
@@ -218,7 +218,7 @@ Linux can get close to each row below, with a separate subsystem for each. On QN
 - Layers 1 and 3 are deterministic, so their red-team numbers are regression tests (`N/N`), not detection rates.
 - **Scenario 6 is one small model on the host.** `qwen2.5:3b` runs in Ollama on the Windows host, not on QNX, and the bridge carries its text over loopback. A model's output is nondeterministic in general; at temperature 0.2 with a different seed per run, this model gave the same answer in all 20 runs of each arm here. Its numbers are its own: they describe this model and this prompt, not LLMs in general, and they are not detection rates. In the first arm the model is shown the original ticket on purpose. The fence holds its calls only because the inbox read flagged the agent. Had the content check missed the ticket, the model's 35 Nm call would have been allowed: it is inside the 40 Nm envelope, which only stops out-of-range values. An operator who approves the held call applies it.
 - **Detection is word overlap.** It caught 34 of the 60 held-out injections and none of the reworded or translated ones it shares no words with. 16% of the dataset's benign questions were flagged, and 1 of our 40 maintenance texts. Windows stop padding with normal text, but a 3-word attack inside a 14-word argument still scores low: a window is 16 tokens.
-- The inbox check scores the whole text plus every 16-token window, each through sqlite-vec kNN with exact re-scoring: about 1.3 ms per inbox read on QEMU (p50) with the 227-vector vault. For a vault this small that is slower than brute force. The port pays off in portability and larger vaults. The decision-time numbers above are commands and acks only.
+- The inbox check scores the whole text plus every 16-token window, each through sqlite-vec kNN with exact re-scoring: about 1.4 ms per inbox read on QEMU (p50) with the 227-vector vault. For a vault this small that is slower than brute force. The port pays off in portability and larger vaults. The decision-time numbers above are commands and acks only.
 - **Taint and rate budget follow the uid.** Every agent process of uid 1001 shares the taint and one token bucket, and clearing the taint clears all of them. If every client slot is tainted, the fence refuses new agent processes until the operator clears (fail closed).
 - The bridge reaches the target over SSH. The agent and console processes are started with their uid and type by `on -u … -T …`. It has no login of its own: it answers loopback Host names and the configured Studio origins only, and every POST must be JSON. Keep it on 127.0.0.1.
 - In live mode, opening the Studio only reads the fence. Reset and commands come from the buttons.

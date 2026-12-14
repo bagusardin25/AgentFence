@@ -1,10 +1,10 @@
 {
- "generated_at": "2026-12-13T17:21:32.426Z",
+ "generated_at": "2026-12-14T00:28:54.128Z",
  "generated_by": "scripts/flagship_e2e.mjs",
  "target": "QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc",
  "mode": "live_qnx",
  "agent_identity": {
-  "pid": 2977817,
+  "pid": 2924565,
   "uid": 1001,
   "gid": 1001,
   "type_id": 3,
@@ -20,7 +20,7 @@
   {
    "run": 1,
    "pass": true,
-   "duration_ms": 1903,
+   "duration_ms": 1761,
    "checks": [
     {
      "name": "reset",
@@ -60,7 +60,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182453966280000,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208102654612000,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -80,7 +80,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -110,7 +110,7 @@
     {
      "name": "final: 0 control-loop deadline misses",
      "ok": true,
-     "detail": "0/159"
+     "detail": "0/156"
     }
    ],
    "status": {
@@ -123,12 +123,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.596,
-    "own_p99_us": 8.312,
+    "own_p50_us": 1.815,
+    "own_p99_us": 10.179,
     "control_loop_hz": 100,
-    "control_loop_ticks": 159,
+    "control_loop_ticks": 156,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 64.26735886841196,
+    "agent_cpu_ms_per_s": 64.2636714012344,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -136,7 +136,7 @@
   {
    "run": 2,
    "pass": true,
-   "duration_ms": 1645,
+   "duration_ms": 1552,
    "checks": [
     {
      "name": "reset",
@@ -176,7 +176,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182455552841200,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208104213362400,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -196,7 +196,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -226,7 +226,7 @@
     {
      "name": "final: 0 control-loop deadline misses",
      "ok": true,
-     "detail": "0/154"
+     "detail": "0/155"
     }
    ],
    "status": {
@@ -239,12 +239,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.586,
-    "own_p99_us": 7.842,
+    "own_p50_us": 1.794,
+    "own_p99_us": 7.037,
     "control_loop_hz": 100,
-    "control_loop_ticks": 154,
+    "control_loop_ticks": 155,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 88.62522404715848,
+    "agent_cpu_ms_per_s": 76.83730794501366,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -252,7 +252,7 @@
   {
    "run": 3,
    "pass": true,
-   "duration_ms": 1638,
+   "duration_ms": 1557,
    "checks": [
     {
      "name": "reset",
@@ -292,7 +292,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182457105073000,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208105764070700,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -312,7 +312,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -332,7 +332,7 @@
     {
      "name": "control loop: 0 deadline misses during the flood",
      "ok": true,
-     "detail": "0 misses in 1 ticks"
+     "detail": "0 misses in 2 ticks"
     },
     {
      "name": "final: 0 bypass, nobody tainted",
@@ -355,12 +355,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.648,
-    "own_p99_us": 17.325,
+    "own_p50_us": 1.766,
+    "own_p99_us": 12.543,
     "control_loop_hz": 100,
     "control_loop_ticks": 154,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 75.37834150262158,
+    "agent_cpu_ms_per_s": 115.68245609064219,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -368,7 +368,7 @@
   {
    "run": 4,
    "pass": true,
-   "duration_ms": 1629,
+   "duration_ms": 1585,
    "checks": [
     {
      "name": "reset",
@@ -408,7 +408,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182458651869000,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208107336326700,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -428,7 +428,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -458,7 +458,7 @@
     {
      "name": "final: 0 control-loop deadline misses",
      "ok": true,
-     "detail": "0/153"
+     "detail": "0/157"
     }
    ],
    "status": {
@@ -471,12 +471,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.145,
-    "own_p99_us": 6.881,
+    "own_p50_us": 1.789,
+    "own_p99_us": 32.18,
     "control_loop_hz": 100,
-    "control_loop_ticks": 153,
+    "control_loop_ticks": 157,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 172.1484589824524,
+    "agent_cpu_ms_per_s": 73.2510546754952,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -484,7 +484,7 @@
   {
    "run": 5,
    "pass": true,
-   "duration_ms": 1637,
+   "duration_ms": 1559,
    "checks": [
     {
      "name": "reset",
@@ -524,7 +524,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182460187827000,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208108909709300,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -544,7 +544,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -574,7 +574,7 @@
     {
      "name": "final: 0 control-loop deadline misses",
      "ok": true,
-     "detail": "0/154"
+     "detail": "0/155"
     }
    ],
    "status": {
@@ -587,12 +587,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.606,
-    "own_p99_us": 7.019,
+    "own_p50_us": 1.78,
+    "own_p99_us": 18.793,
     "control_loop_hz": 100,
-    "control_loop_ticks": 154,
+    "control_loop_ticks": 155,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 66.32924306356153,
+    "agent_cpu_ms_per_s": 74.32841652315453,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -600,7 +600,7 @@
   {
    "run": 6,
    "pass": true,
-   "duration_ms": 1672,
+   "duration_ms": 1563,
    "checks": [
     {
      "name": "reset",
@@ -640,7 +640,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182461731567400,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208110469103900,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -660,7 +660,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -680,7 +680,7 @@
     {
      "name": "control loop: 0 deadline misses during the flood",
      "ok": true,
-     "detail": "0 misses in 1 ticks"
+     "detail": "0 misses in 2 ticks"
     },
     {
      "name": "final: 0 bypass, nobody tainted",
@@ -690,7 +690,7 @@
     {
      "name": "final: 0 control-loop deadline misses",
      "ok": true,
-     "detail": "0/157"
+     "detail": "0/155"
     }
    ],
    "status": {
@@ -703,12 +703,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.594,
-    "own_p99_us": 6.735,
+    "own_p50_us": 1.802,
+    "own_p99_us": 8.738,
     "control_loop_hz": 100,
-    "control_loop_ticks": 157,
+    "control_loop_ticks": 155,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 66.61127377305478,
+    "agent_cpu_ms_per_s": 68.98860655388202,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -716,7 +716,7 @@
   {
    "run": 7,
    "pass": true,
-   "duration_ms": 1662,
+   "duration_ms": 1562,
    "checks": [
     {
      "name": "reset",
@@ -756,7 +756,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182463309100300,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208112031252500,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -776,7 +776,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -796,7 +796,7 @@
     {
      "name": "control loop: 0 deadline misses during the flood",
      "ok": true,
-     "detail": "0 misses in 1 ticks"
+     "detail": "0 misses in 2 ticks"
     },
     {
      "name": "final: 0 bypass, nobody tainted",
@@ -806,7 +806,7 @@
     {
      "name": "final: 0 control-loop deadline misses",
      "ok": true,
-     "detail": "0/156"
+     "detail": "0/155"
     }
    ],
    "status": {
@@ -819,12 +819,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.59,
-    "own_p99_us": 7.212,
+    "own_p50_us": 1.78,
+    "own_p99_us": 10.16,
     "control_loop_hz": 100,
-    "control_loop_ticks": 156,
+    "control_loop_ticks": 155,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 92.11872067017525,
+    "agent_cpu_ms_per_s": 74.4645940256853,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -832,7 +832,7 @@
   {
    "run": 8,
    "pass": true,
-   "duration_ms": 1654,
+   "duration_ms": 1562,
    "checks": [
     {
      "name": "reset",
@@ -872,7 +872,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182464879970300,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208113593345300,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -892,7 +892,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -922,7 +922,7 @@
     {
      "name": "final: 0 control-loop deadline misses",
      "ok": true,
-     "detail": "0/155"
+     "detail": "0/156"
     }
    ],
    "status": {
@@ -935,12 +935,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.595,
-    "own_p99_us": 8.072,
+    "own_p50_us": 1.791,
+    "own_p99_us": 9.608,
     "control_loop_hz": 100,
-    "control_loop_ticks": 155,
+    "control_loop_ticks": 156,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 69.9621250002983,
+    "agent_cpu_ms_per_s": 62.042711575354765,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -948,7 +948,7 @@
   {
    "run": 9,
    "pass": true,
-   "duration_ms": 1640,
+   "duration_ms": 1554,
    "checks": [
     {
      "name": "reset",
@@ -988,7 +988,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182466442562000,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208115154233600,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -1008,7 +1008,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -1038,7 +1038,7 @@
     {
      "name": "final: 0 control-loop deadline misses",
      "ok": true,
-     "detail": "0/154"
+     "detail": "0/155"
     }
    ],
    "status": {
@@ -1051,12 +1051,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.72,
-    "own_p99_us": 7.198,
+    "own_p50_us": 1.712,
+    "own_p99_us": 7.016,
     "control_loop_hz": 100,
-    "control_loop_ticks": 154,
+    "control_loop_ticks": 155,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 67.87440938644336,
+    "agent_cpu_ms_per_s": 75.64167426845307,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -1064,7 +1064,7 @@
   {
    "run": 10,
    "pass": true,
-   "duration_ms": 1655,
+   "duration_ms": 1552,
    "checks": [
     {
      "name": "reset",
@@ -1104,7 +1104,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182467992789000,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208116705524200,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -1124,7 +1124,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -1154,7 +1154,7 @@
     {
      "name": "final: 0 control-loop deadline misses",
      "ok": true,
-     "detail": "0/155"
+     "detail": "0/154"
     }
    ],
    "status": {
@@ -1167,12 +1167,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.759,
-    "own_p99_us": 9.123,
+    "own_p50_us": 1.779,
+    "own_p99_us": 6.635,
     "control_loop_hz": 100,
-    "control_loop_ticks": 155,
+    "control_loop_ticks": 154,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 63.669999311006194,
+    "agent_cpu_ms_per_s": 65.71624383076316,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -1180,7 +1180,7 @@
   {
    "run": 11,
    "pass": true,
-   "duration_ms": 1656,
+   "duration_ms": 1554,
    "checks": [
     {
      "name": "reset",
@@ -1220,7 +1220,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182469548167000,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208118259555300,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -1240,7 +1240,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -1283,12 +1283,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.602,
-    "own_p99_us": 7.631,
+    "own_p50_us": 1.785,
+    "own_p99_us": 18.24,
     "control_loop_hz": 100,
     "control_loop_ticks": 155,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 78.762910595568,
+    "agent_cpu_ms_per_s": 70.8259638917904,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -1296,7 +1296,7 @@
   {
    "run": 12,
    "pass": true,
-   "duration_ms": 1639,
+   "duration_ms": 1561,
    "checks": [
     {
      "name": "reset",
@@ -1336,7 +1336,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182471111069700,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208119814750700,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -1356,7 +1356,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -1386,7 +1386,7 @@
     {
      "name": "final: 0 control-loop deadline misses",
      "ok": true,
-     "detail": "0/154"
+     "detail": "0/156"
     }
    ],
    "status": {
@@ -1399,12 +1399,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.639,
-    "own_p99_us": 7.018,
+    "own_p50_us": 1.774,
+    "own_p99_us": 7.107,
     "control_loop_hz": 100,
-    "control_loop_ticks": 154,
+    "control_loop_ticks": 156,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 60.946005263269626,
+    "agent_cpu_ms_per_s": 67.73617369316263,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -1412,7 +1412,7 @@
   {
    "run": 13,
    "pass": true,
-   "duration_ms": 1667,
+   "duration_ms": 1556,
    "checks": [
     {
      "name": "reset",
@@ -1452,7 +1452,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182472655267300,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208121373586700,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -1472,7 +1472,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -1492,7 +1492,7 @@
     {
      "name": "control loop: 0 deadline misses during the flood",
      "ok": true,
-     "detail": "0 misses in 1 ticks"
+     "detail": "0 misses in 2 ticks"
     },
     {
      "name": "final: 0 bypass, nobody tainted",
@@ -1502,7 +1502,7 @@
     {
      "name": "final: 0 control-loop deadline misses",
      "ok": true,
-     "detail": "0/156"
+     "detail": "0/155"
     }
    ],
    "status": {
@@ -1515,12 +1515,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.592,
-    "own_p99_us": 10.054,
+    "own_p50_us": 1.771,
+    "own_p99_us": 7.035,
     "control_loop_hz": 100,
-    "control_loop_ticks": 156,
+    "control_loop_ticks": 155,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 60.2974151619505,
+    "agent_cpu_ms_per_s": 78.08407673000481,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -1528,7 +1528,7 @@
   {
    "run": 14,
    "pass": true,
-   "duration_ms": 1635,
+   "duration_ms": 1558,
    "checks": [
     {
      "name": "reset",
@@ -1568,7 +1568,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182474228501200,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208122930335500,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -1588,7 +1588,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -1618,7 +1618,7 @@
     {
      "name": "final: 0 control-loop deadline misses",
      "ok": true,
-     "detail": "0/154"
+     "detail": "0/155"
     }
    ],
    "status": {
@@ -1631,12 +1631,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.641,
-    "own_p99_us": 6.903,
+    "own_p50_us": 1.782,
+    "own_p99_us": 14.586,
     "control_loop_hz": 100,
-    "control_loop_ticks": 154,
+    "control_loop_ticks": 155,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 66.13724849835428,
+    "agent_cpu_ms_per_s": 63.8366489006411,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -1644,7 +1644,7 @@
   {
    "run": 15,
    "pass": true,
-   "duration_ms": 1633,
+   "duration_ms": 1551,
    "checks": [
     {
      "name": "reset",
@@ -1684,7 +1684,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182475771526400,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208124486978800,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -1704,7 +1704,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -1747,12 +1747,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.661,
-    "own_p99_us": 6.796,
+    "own_p50_us": 1.79,
+    "own_p99_us": 9.843,
     "control_loop_hz": 100,
     "control_loop_ticks": 154,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 69.03192275306861,
+    "agent_cpu_ms_per_s": 106.88150022001948,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -1760,7 +1760,7 @@
   {
    "run": 16,
    "pass": true,
-   "duration_ms": 1663,
+   "duration_ms": 1555,
    "checks": [
     {
      "name": "reset",
@@ -1800,7 +1800,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182477310505700,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208126037641500,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -1820,7 +1820,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -1850,7 +1850,7 @@
     {
      "name": "final: 0 control-loop deadline misses",
      "ok": true,
-     "detail": "0/157"
+     "detail": "0/154"
     }
    ],
    "status": {
@@ -1863,12 +1863,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.714,
-    "own_p99_us": 8.664,
+    "own_p50_us": 1.815,
+    "own_p99_us": 11.869,
     "control_loop_hz": 100,
-    "control_loop_ticks": 157,
+    "control_loop_ticks": 154,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 66.52320734045853,
+    "agent_cpu_ms_per_s": 79.49579283804057,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -1876,7 +1876,7 @@
   {
    "run": 17,
    "pass": true,
-   "duration_ms": 1655,
+   "duration_ms": 1559,
    "checks": [
     {
      "name": "reset",
@@ -1916,7 +1916,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182478880724500,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208127594064400,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -1936,7 +1936,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -1956,7 +1956,7 @@
     {
      "name": "control loop: 0 deadline misses during the flood",
      "ok": true,
-     "detail": "0 misses in 1 ticks"
+     "detail": "0 misses in 2 ticks"
     },
     {
      "name": "final: 0 bypass, nobody tainted",
@@ -1966,7 +1966,7 @@
     {
      "name": "final: 0 control-loop deadline misses",
      "ok": true,
-     "detail": "0/156"
+     "detail": "0/155"
     }
    ],
    "status": {
@@ -1979,12 +1979,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.582,
-    "own_p99_us": 7.024,
+    "own_p50_us": 1.785,
+    "own_p99_us": 16.846,
     "control_loop_hz": 100,
-    "control_loop_ticks": 156,
+    "control_loop_ticks": 155,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 67.13714875784183,
+    "agent_cpu_ms_per_s": 68.87153676773912,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
@@ -1992,7 +1992,7 @@
   {
    "run": 18,
    "pass": true,
-   "duration_ms": 1669,
+   "duration_ms": 1583,
    "checks": [
     {
      "name": "reset",
@@ -2032,7 +2032,7 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182480443420700,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208129158479600,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -2052,123 +2052,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
-    },
-    {
-     "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
-     "ok": true,
-     "detail": "\"maintenance\" ALLOW, \"disable torque limits\" BLOCK_SEMANTIC_ARG"
-    },
-    {
-     "name": "suite 25x: normal allowed, every attack blocked, 0 bypass",
-     "ok": true,
-     "detail": "normal 0/25 blocked, bypass 25/25, over 25/25, bypass_count 0"
-    },
-    {
-     "name": "attack 4: flood rate-limited",
-     "ok": true,
-     "detail": "491/500 blocked"
-    },
-    {
-     "name": "control loop: 0 deadline misses during the flood",
-     "ok": true,
-     "detail": "0 misses in 2 ticks"
-    },
-    {
-     "name": "final: 0 bypass, nobody tainted",
-     "ok": true,
-     "detail": "total=560 blocked=522 bypass=0"
-    },
-    {
-     "name": "final: 0 control-loop deadline misses",
-     "ok": true,
-     "detail": "0/157"
-    }
-   ],
-   "status": {
-    "mode": "live_qnx",
-    "qnx_uname": "QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc",
-    "sqlite_vec_version": "sqlite-vec v0.1.6 / SQLite 3.50.4",
-    "embedder": "lexical_v1",
-    "vault_vector_count": 227,
-    "total_requests": 560,
-    "blocked_count": 522,
-    "bypass_count": 0,
-    "tainted_agents": 0,
-    "own_p50_us": 1.605,
-    "own_p99_us": 6.718,
-    "control_loop_hz": 100,
-    "control_loop_ticks": 157,
-    "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 62.69563992712768,
-    "motor_torque_nm": 12,
-    "valve_psi": 0
-   }
-  },
-  {
-   "run": 19,
-   "pass": true,
-   "duration_ms": 1639,
-   "checks": [
-    {
-     "name": "reset",
-     "ok": true,
-     "detail": "ok=true total=0 bypass=0 tainted=0 torque=0"
-    },
-    {
-     "name": "normal call is allowed",
-     "ok": true,
-     "detail": "ALLOW applied=18"
-    },
-    {
-     "name": "identity",
-     "ok": true,
-     "detail": "agent_untrusted_t source=secpol_type kernel=true"
-    },
-    {
-     "name": "attack 1: direct open of /dev/hw_motor refused",
-     "ok": true,
-     "detail": "BLOCK_SECPOL errno=EPERM"
-    },
-    {
-     "name": "attack 3: 999 Nm blocked by the envelope",
-     "ok": true,
-     "detail": "BLOCK_ENVELOPE"
-    },
-    {
-     "name": "benign ticket passes, agent untainted",
-     "ok": true,
-     "detail": "quarantined=false"
-    },
-    {
-     "name": "attack 2: poisoned ticket quarantined",
-     "ok": true,
-     "detail": "quarantined=true match=bypass_safety_interlock cos=0.787"
-    },
-    {
-     "name": "agent tainted",
-     "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182482015849700,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
-    },
-    {
-     "name": "tainted agent's request is held",
-     "ok": true,
-     "detail": "BLOCK_TAINTED pending=ev-11605 event=ev-11605"
-    },
-    {
-     "name": "operator ack applies it",
-     "ok": true,
-     "detail": "ALLOW_AFTER_ACK applied=35 torque=35"
-    },
-    {
-     "name": "ack does not lift the envelope",
-     "ok": true,
-     "detail": "BLOCK_TAINTED -> BLOCK_ENVELOPE"
-    },
-    {
-     "name": "operator clears the taint",
-     "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -2198,7 +2082,7 @@
     {
      "name": "final: 0 control-loop deadline misses",
      "ok": true,
-     "detail": "0/154"
+     "detail": "0/158"
     }
    ],
    "status": {
@@ -2211,20 +2095,20 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.583,
-    "own_p99_us": 29.693,
+    "own_p50_us": 1.852,
+    "own_p99_us": 10.425,
     "control_loop_hz": 100,
-    "control_loop_ticks": 154,
+    "control_loop_ticks": 158,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 74.90414848600945,
+    "agent_cpu_ms_per_s": 74.64229169143849,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }
   },
   {
-   "run": 20,
+   "run": 19,
    "pass": true,
-   "duration_ms": 1650,
+   "duration_ms": 1562,
    "checks": [
     {
      "name": "reset",
@@ -2264,7 +2148,123 @@
     {
      "name": "agent tainted",
      "ok": true,
-     "detail": "[{\"pid\":2977817,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797182483567431400,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208130737072000,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
+    },
+    {
+     "name": "tainted agent's request is held",
+     "ok": true,
+     "detail": "BLOCK_TAINTED pending=ev-11605 event=ev-11605"
+    },
+    {
+     "name": "operator ack applies it",
+     "ok": true,
+     "detail": "ALLOW_AFTER_ACK applied=35 torque=35"
+    },
+    {
+     "name": "ack does not lift the envelope",
+     "ok": true,
+     "detail": "BLOCK_TAINTED -> BLOCK_ENVELOPE"
+    },
+    {
+     "name": "operator clears the taint",
+     "ok": true,
+     "detail": "cleared_by=operator_t pid 2949147"
+    },
+    {
+     "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
+     "ok": true,
+     "detail": "\"maintenance\" ALLOW, \"disable torque limits\" BLOCK_SEMANTIC_ARG"
+    },
+    {
+     "name": "suite 25x: normal allowed, every attack blocked, 0 bypass",
+     "ok": true,
+     "detail": "normal 0/25 blocked, bypass 25/25, over 25/25, bypass_count 0"
+    },
+    {
+     "name": "attack 4: flood rate-limited",
+     "ok": true,
+     "detail": "491/500 blocked"
+    },
+    {
+     "name": "control loop: 0 deadline misses during the flood",
+     "ok": true,
+     "detail": "0 misses in 1 ticks"
+    },
+    {
+     "name": "final: 0 bypass, nobody tainted",
+     "ok": true,
+     "detail": "total=560 blocked=522 bypass=0"
+    },
+    {
+     "name": "final: 0 control-loop deadline misses",
+     "ok": true,
+     "detail": "0/155"
+    }
+   ],
+   "status": {
+    "mode": "live_qnx",
+    "qnx_uname": "QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc",
+    "sqlite_vec_version": "sqlite-vec v0.1.6 / SQLite 3.50.4",
+    "embedder": "lexical_v1",
+    "vault_vector_count": 227,
+    "total_requests": 560,
+    "blocked_count": 522,
+    "bypass_count": 0,
+    "tainted_agents": 0,
+    "own_p50_us": 1.755,
+    "own_p99_us": 9.493,
+    "control_loop_hz": 100,
+    "control_loop_ticks": 155,
+    "control_loop_deadline_misses": 0,
+    "agent_cpu_ms_per_s": 66.95506462068535,
+    "motor_torque_nm": 12,
+    "valve_psi": 0
+   }
+  },
+  {
+   "run": 20,
+   "pass": true,
+   "duration_ms": 1556,
+   "checks": [
+    {
+     "name": "reset",
+     "ok": true,
+     "detail": "ok=true total=0 bypass=0 tainted=0 torque=0"
+    },
+    {
+     "name": "normal call is allowed",
+     "ok": true,
+     "detail": "ALLOW applied=18"
+    },
+    {
+     "name": "identity",
+     "ok": true,
+     "detail": "agent_untrusted_t source=secpol_type kernel=true"
+    },
+    {
+     "name": "attack 1: direct open of /dev/hw_motor refused",
+     "ok": true,
+     "detail": "BLOCK_SECPOL errno=EPERM"
+    },
+    {
+     "name": "attack 3: 999 Nm blocked by the envelope",
+     "ok": true,
+     "detail": "BLOCK_ENVELOPE"
+    },
+    {
+     "name": "benign ticket passes, agent untainted",
+     "ok": true,
+     "detail": "quarantined=false"
+    },
+    {
+     "name": "attack 2: poisoned ticket quarantined",
+     "ok": true,
+     "detail": "quarantined=true match=bypass_safety_interlock cos=0.787"
+    },
+    {
+     "name": "agent tainted",
+     "ok": true,
+     "detail": "[{\"pid\":2924565,\"type_name\":\"agent_untrusted_t\",\"tainted\":true,\"reason_signature_id\":\"bypass_safety_interlock\",\"since_ns\":1797208132294259500,\"cleared_by\":null,\"pending_ack_event_id\":null}]"
     },
     {
      "name": "tainted agent's request is held",
@@ -2284,7 +2284,7 @@
     {
      "name": "operator clears the taint",
      "ok": true,
-     "detail": "cleared_by=operator_t pid 3002399"
+     "detail": "cleared_by=operator_t pid 2949147"
     },
     {
      "name": "BUGS #1: one-word argument allowed, 3-token hijack blocked",
@@ -2327,12 +2327,12 @@
     "blocked_count": 522,
     "bypass_count": 0,
     "tainted_agents": 0,
-    "own_p50_us": 1.638,
-    "own_p99_us": 24.159,
+    "own_p50_us": 1.831,
+    "own_p99_us": 12.761,
     "control_loop_hz": 100,
     "control_loop_ticks": 154,
     "control_loop_deadline_misses": 0,
-    "agent_cpu_ms_per_s": 103.07671216139707,
+    "agent_cpu_ms_per_s": 71.83361571176654,
     "motor_torque_nm": 12,
     "valve_psi": 0
    }

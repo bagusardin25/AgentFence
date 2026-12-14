@@ -1,4 +1,4 @@
-# qnx/core unit tests on QNX 8.0 (QEMU x86_64, KVM, --secpol=secure image), 2026-12-13T17:20:51Z
+# qnx/core unit tests on QNX 8.0 (QEMU x86_64, KVM, --secpol=secure image), 2026-12-14T00:27:45Z
 # target: QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 # binary: qnx/build/x86_64/test_core, see evidence/qcc_build.log
 [core] lexical_v1 dim=256, vault entries=24, golden queries=39

@@ -1,4 +1,4 @@
-# sqlite-vec on QNX 8.0 (QEMU x86_64, KVM, secure-policy image), 2026-12-13T17:20:51Z
+# sqlite-vec on QNX 8.0 (QEMU x86_64, KVM, secure-policy image), 2026-12-14T00:27:45Z
 # target: QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 # third_party (fetched by qnx/spike/fetch_third_party.sh, sha256):
 #   1d3049dd0f830a025a53105fc79fd2ab9431aea99e137809d064d8ee8356b032  sqlite-amalgamation-3500400.zip
