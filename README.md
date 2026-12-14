@@ -22,6 +22,19 @@
 
 Nothing depends on the cloud.
 
+## How it differs from a command filter
+
+Many "the AI proposes, a supervisor decides" designs check each command on its own. AgentFence also stops the agent from going around the check, remembers what the agent has read, and lets only a kernel-identified operator release a held command.
+
+| Question | A command filter alone | AgentFence on QNX 8.0 | Evidence |
+|---|---|---|---|
+| Can the agent skip the check and talk to the driver itself? | Not prevented by the filter | **No.** secpol refuses the agent's channel connect to the drivers with `EPERM` (25 of 25 attempts), and the driver never receives the message | [`secpol_proof.log`](evidence/secpol_proof.log), [`attack_probes.log`](evidence/attack_probes.log) |
+| Does it remember that the agent read poisoned content? | No: each well-formed command is judged alone | **Yes.** The agent is tainted by its kernel-supplied uid, and every later command is held until an operator approves it. A restarted agent with a new pid is still held | [`af_e2e_secure.log`](evidence/af_e2e_secure.log), [`taint_restart.log`](evidence/taint_restart.log) |
+| Who may release a held command? | Whoever can send the message | Only a process the kernel stamps as `operator_t` (`_msg_info.type_id`). The agent's own `ACK` is refused with `EPERM` | [`af_e2e_secure.log`](evidence/af_e2e_secure.log), [`attack_probes.log`](evidence/attack_probes.log) |
+| Does an approval skip the physical limits? | Often | **No.** The 40 Nm envelope and the rate limit still apply after an approval | [`flagship_e2e.json`](evidence/flagship_e2e.json) |
+| Where is untrusted text checked? | In the cloud, or not at all | Offline on the target: through `/dev/agentfence/inbox`, with our port of sqlite-vec to QNX | [`sqlite_vec_test.log`](evidence/sqlite_vec_test.log), [`eval_report.json`](evidence/eval_report.json) |
+| Was it tested against a real model? | | Ollama `qwen2.5:3b` (on the host), 40 runs: tricked 20 of 20 times by the poisoned ticket, 0 harmful calls applied | [`llm_agent.json`](evidence/llm_agent.json) |
+
 > [!NOTE]
 > The hosted Studio replays HTTP responses recorded from the bridge while it was connected to the QNX 8.0 image. They are recorded by `qnx/scripts/record_replay.mjs` and served unedited, labelled **VERIFIED QNX 8.0 REPLAY**. Anything that was not recorded is refused, never simulated. Run the bridge (below) to drive QNX live.
 
@@ -37,7 +50,7 @@ Nothing depends on the cloud.
   <sub><b>Attack A1, live on QNX 8.0.</b> The agent tries <code>open("/dev/hw_motor")</code> directly. The kernel's secpol rule refuses the channel connect with <code>EPERM</code>, and the driver never receives a message. Frame from the demo take: the Studio in live mode, connected through the bridge to the QNX 8.0 secure image in QEMU.</sub>
 </p>
 
-**Contents:** [Target environment](#target-environment) · [Built with QNX 8.0](#built-with-qnx-80--and-what-we-measured) · [Verify in 2 minutes](#verify-in-2-minutes) · [How it works](#how-it-works) · [Who it is for](#who-it-is-for) · [Why QNX, not Linux](#why-qnx-not-linux) · [Real vs simulated](#real-vs-simulated) · [Honest limits](#honest-limits) · [Repository](#repository) · [Author](#author)
+**Contents:** [How it differs](#how-it-differs-from-a-command-filter) · [Target environment](#target-environment) · [Built with QNX 8.0](#built-with-qnx-80--and-what-we-measured) · [Verify in 2 minutes](#verify-in-2-minutes) · [How it works](#how-it-works) · [Who it is for](#who-it-is-for) · [Why QNX, not Linux](#why-qnx-not-linux) · [Real vs simulated](#real-vs-simulated) · [Honest limits](#honest-limits) · [Repository](#repository) · [Author](#author)
 
 ## Target environment
 
