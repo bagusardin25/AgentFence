@@ -37,7 +37,7 @@ Nothing depends on the cloud.
   <sub><b>Attack A1, live on QNX 8.0.</b> The agent tries <code>open("/dev/hw_motor")</code> directly. The kernel's secpol rule refuses the channel connect with <code>EPERM</code>, and the driver never receives a message. Frame from the demo take: the Studio in live mode, connected through the bridge to the QNX 8.0 secure image in QEMU.</sub>
 </p>
 
-**Contents:** [Target environment](#target-environment) · [Built with QNX 8.0](#built-with-qnx-80--and-what-we-measured) · [Verify in 2 minutes](#verify-in-2-minutes) · [How it works](#how-it-works) · [Who it is for](#who-it-is-for) · [Why QNX, not Linux](#why-qnx-not-linux) · [Real vs simulated](#real-vs-simulated) · [Honest limits](#honest-limits) · [Repository](#repository) · [Team](#team)
+**Contents:** [Target environment](#target-environment) · [Built with QNX 8.0](#built-with-qnx-80--and-what-we-measured) · [Verify in 2 minutes](#verify-in-2-minutes) · [How it works](#how-it-works) · [Who it is for](#who-it-is-for) · [Why QNX, not Linux](#why-qnx-not-linux) · [Real vs simulated](#real-vs-simulated) · [Honest limits](#honest-limits) · [Repository](#repository) · [Author](#author)
 
 ## Target environment
 
@@ -247,9 +247,6 @@ Linux can get close to each row below, with a separate subsystem for each. On QN
 - Created from scratch during QNX Global Hackathon 2026, starting December 13, 2026.
 - Ports [`asg017/sqlite-vec`](https://github.com/asg017/sqlite-vec) (MIT / Apache-2.0) and the SQLite 3 amalgamation (public domain) to QNX SDP 8.0 through a small patch layer in `ports/sqlite-vec-qnx/`.
 
-## Team
+## Author
 
-Built for QNX Global Hackathon 2026 by:
-
-- **Bagus Ardin Prayoga**, student at Telkom University Surabaya (Indonesia)
-- **Grady Xiao Yan Lupertama**, student at Jinan University (China)
+Built for QNX Global Hackathon 2026 by **Bagus Ardin Prayoga**, student at Telkom University Surabaya (Indonesia).
