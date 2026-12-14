@@ -1,13 +1,13 @@
 # AgentFence — qcc build log (QNX SDP 8.0)
-# date (UTC): 2026-12-14T00:26:31Z
+# date (UTC): 2026-12-14T02:43:59Z
 # host: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 / Ubuntu 24.04.5 LTS
-# git: e5ca2f7 (working tree:  changed paths)
+# git: 8886a8c (working tree:  changed paths)
 # QNX_HOST=/home/bagus_ardin/qnx800/host/linux/x86_64
 # QNX_TARGET=/home/bagus_ardin/qnx800/target/qnx
 # qcc: Toolchain: gcc Version: 12.2.0, default 12.2.0,gcc_ntox86_64 (default)
 
 ## spike (qnx/spike)
-make: Entering directory '/mnt/d/Project/qnx-global-hackathon-2026/qnx/spike'
+make: Entering directory '/mnt/d/Project/qnx-global-hackathon-2026/.claude/worktrees/suspicious-hopper-f44787/qnx/spike'
 mkdir -p build/x86_64
 qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -D_QNX_SOURCE -o build/x86_64/spike_resmgr spike_resmgr.c
 qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -D_QNX_SOURCE -DUSE_SECPOL -o build/x86_64/spike_resmgr_secpol spike_resmgr.c -lsecpol
@@ -25,11 +25,11 @@ In file included from ../../third_party/sqlite-vec/sqlite-vec.c:3:
     inlined from 'vec0Update_InsertWriteFinalStep' at ../../third_party/sqlite-vec/sqlite-vec.c:7883:10:
     inlined from 'vec0Update_UpdateVectorColumn' at ../../third_party/sqlite-vec/sqlite-vec.c:8678:8:
     inlined from 'vec0Update_UpdateVectorColumn' at ../../third_party/sqlite-vec/sqlite-vec.c:8678:8:
-make: Leaving directory '/mnt/d/Project/qnx-global-hackathon-2026/qnx/spike'
+make: Leaving directory '/mnt/d/Project/qnx-global-hackathon-2026/.claude/worktrees/suspicious-hopper-f44787/qnx/spike'
 exit=0
 
 ## agentfence (qnx/Makefile: SECPOL=1, VAULT=sqlite)
-make: Entering directory '/mnt/d/Project/qnx-global-hackathon-2026/qnx'
+make: Entering directory '/mnt/d/Project/qnx-global-hackathon-2026/.claude/worktrees/suspicious-hopper-f44787/qnx'
 mkdir -p build/x86_64
 qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -D_QNX_SOURCE -Iinclude -Icore -Iclient -Iresmgr -DUSE_SECPOL -o build/x86_64/hw_devices resmgr/hw_devices.c -lsecpol -lslog2 -lm
 qcc -Vgcc_ntox86_64 -O2 -D_QNX_SOURCE -DSQLITE_THREADSAFE=0 -DSQLITE_OMIT_LOAD_EXTENSION -w -c ../third_party/sqlite/sqlite3.c -o build/x86_64/sqlite3.o
@@ -46,7 +46,7 @@ cp build/x86_64/hw_devices build/x86_64/agentfence build/x86_64/agent_shim build
 cp data/vault_seed.tsv data/vault_train.tsv core/tests/golden_queries.tsv core/tests/golden_cosine.tsv core/tests/golden_tokens.tsv core/tests/golden_windows.tsv build/bundle/
 cp scripts/start_agentfence.sh build/bundle/
 bundle ready: qnx/build/bundle (copy with qnx/scripts/deploy.sh <vm-ip>)
-make: Leaving directory '/mnt/d/Project/qnx-global-hackathon-2026/qnx'
+make: Leaving directory '/mnt/d/Project/qnx-global-hackathon-2026/.claude/worktrees/suspicious-hopper-f44787/qnx'
 exit=0
 
 ## artifacts (sha256 prefix, type, name)

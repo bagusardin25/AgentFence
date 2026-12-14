@@ -1,8 +1,6 @@
-# sqlite-vec on QNX 8.0 (QEMU x86_64, KVM, secure-policy image), 2026-12-14T00:27:45Z
+# sqlite-vec on QNX 8.0 (QEMU x86_64, KVM, secure-policy image), 2026-12-14T02:45:10Z
 # target: QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 # third_party (fetched by qnx/spike/fetch_third_party.sh, sha256):
-#   1d3049dd0f830a025a53105fc79fd2ab9431aea99e137809d064d8ee8356b032  sqlite-amalgamation-3500400.zip
-#   0664b8c3c3fa5c53d0c9182de20c5206cce74038bdfbcd77e37366e988d11dba  sqlite-vec-0.1.6-amalgamation.zip
 # build: qcc -Vgcc_ntox86_64, portable C (no SIMD flags), see evidence/qcc_build.log
 
 ## spike A — sqlite_vec_smoke

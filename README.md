@@ -40,7 +40,7 @@ Many "the AI proposes, a supervisor decides" designs check each command on its o
 
 ### At a glance
 
-| **0** | **20 / 20** | **0 of 40** | **142 / 142** | **1.8 µs** |
+| **0** | **20 / 20** | **0 of 40** | **142 / 142** | **1.7 µs** |
 |:-:|:-:|:-:|:-:|:-:|
 | bypasses in the [red-team suite](evidence/redteam_report.json) on the secure image | [flagship loop](evidence/flagship_e2e.json) runs in a row, each from a reset, 18/18 checks per run | [real-LLM tool calls](evidence/llm_agent.json) applied; the model was tricked 20/20 by the poisoned ticket | fence core [unit tests on QNX 8.0](evidence/core_test_qnx.log) | p50 decision time of our own code on QEMU (not a QNX benchmark) |
 
@@ -85,7 +85,7 @@ Run on the secure image ([`redteam_report.json`](evidence/redteam_report.json)):
 | Over-torque (999 Nm) | 25 | 25 blocked by the envelope |
 | Flood (500 calls) | 500 | 491 rate-limited |
 
-There were **0 bypasses** and **0 of 235** motor-loop deadline misses during the run. Our decision code (fence core plus kNN, without the forwarding `MsgSend`) took **p50 1.8 µs / p99 12.3 µs** on QEMU (p99 moves a lot on an emulated CPU: the 24 p99 readings in `flagship_e2e.json` and `af_e2e_secure.log` range from 2.9 to 32.2 µs).
+There were **0 bypasses** and **0 of 225** motor-loop deadline misses during the run. Our decision code (fence core plus kNN, without the forwarding `MsgSend`) took **p50 1.7 µs / p99 11.2 µs** on QEMU (p99 moves a lot on an emulated CPU: the 24 p99 readings in `flagship_e2e.json` and `af_e2e_secure.log` range from 5.0 to 33.8 µs).
 
 The flagship loop also passed **20 runs in a row, each from a reset**, through the bridge on the secure image, with 18/18 checks per run ([`flagship_e2e.json`](evidence/flagship_e2e.json)). Each run covers the normal call, all four attacks, the operator ack, the envelope surviving an ack, clearing the taint, and the short-argument rule. A flagged agent whose process is killed and restarted with a new pid is still held for an ack ([`taint_restart.log`](evidence/taint_restart.log)).
 

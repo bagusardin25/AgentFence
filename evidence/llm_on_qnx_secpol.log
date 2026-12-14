@@ -1,4 +1,4 @@
-# AgentFence scenario 6b: what the model process may reach on QNX 8.0 (QEMU x86_64, KVM, --secpol=secure), 2026-12-14T02:22:20Z
+# AgentFence scenario 6b: what the model process may reach on QNX 8.0 (QEMU x86_64, KVM, --secpol=secure), 2026-12-14T02:46:04Z
 # target: QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 # policy: /proc/boot/secpol.bin compiled from qnx/secpol/agentfence_secure.pol (llm_t: channel_connect devb_t only)
 # model: qwen2.5:3b, GGUF sha256:5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6, 1929903008 bytes, from the local Ollama store; /data/llm/model.json:
@@ -25,17 +25,17 @@ ls: /dev/agentfence: Operation not permitted
 ls: /dev/hw_motor: Operation not permitted
 $ on -u 1001:1001 -T agent_untrusted_t ls -l /dev/agentfence /dev/hw_motor
 ls: /dev/hw_motor: Operation not permitted
-crw-rw-rw-  1 0 0 0,   1 2026-12-14 02:14 /dev/agentfence
+crw-rw-rw-  1 0 0 0,   1 2026-12-14 02:45 /dev/agentfence
 
 ## 4 the fence and the devices are up (as root's login type, user_root_t)
-crw-rw-rw-  1 root root 0,   1 2026-12-14 02:14 /dev/agentfence
-  872470 tmp/agentfence/hw_devices                                                         10r 
-  872470 tmp/agentfence/hw_devices                                                         70f 
-  872471 tmp/agentfence/agentfence                                                         10r 
+crw-rw-rw-  1 root root 0,   1 2026-12-14 02:45 /dev/agentfence
+ 1024022 tmp/agentfence/hw_devices                                                         10r 
+ 1024022 tmp/agentfence/hw_devices                                                         70f 
+ 1024023 tmp/agentfence/agentfence                                                         10r 
 
 ## 5 the model files on the disk (llm_t's one channel is to devb_t, the disk)
 total 3781558
--rwxr-xr-x  1 root root    6253200 2026-12-14 02:22 af_llm
+-rwxr-xr-x  1 root root    6253200 2026-12-14 02:46 af_llm
 -rw-r--r--  1 root root 1929903008 2026-12-14 02:15 model.gguf
 -rw-r--r--  1 root root        202 2026-12-14 02:15 model.json
--rwxr-xr-x  1 root root        962 2026-12-14 02:22 run_af_llm.sh
+-rwxr-xr-x  1 root root        962 2026-12-14 02:46 run_af_llm.sh
